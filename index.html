@@ -214,6 +214,26 @@ body.award-mode{background:#091427;color:#fff}
 .mobile-bracket-rounds>.meta{padding:10px 2px}
 .mobile-layout .award-toolbar{gap:7px}
 .mobile-layout .award-audio .track-name{max-width:100%;overflow-wrap:anywhere;white-space:normal}
+.phase-status{padding:10px 13px;margin-bottom:12px;border:1px solid #477b78;border-radius:9px;background:#173a3d;color:#e9fff5;font-weight:800}
+
+@media (min-width:761px) and (max-height:900px) {
+  .board-projecting main{padding:clamp(10px,2vh,21px) clamp(12px,2vw,32px)}
+  .board-projecting header{gap:8px;margin-bottom:8px}
+  .board-projecting h1{font-size:clamp(25px,3vw,39px)}
+  .board-projecting header p{margin-top:4px}
+  .board-projecting .notice{margin-bottom:6px}
+  .board-projecting .phase-status{padding:6px 10px;margin-bottom:8px}
+  .board-projecting .board .court{min-height:54px;padding:7px 12px}
+  .board-projecting .board .court h2{font-size:clamp(25px,3vw,37px)}
+  .board-projecting .board .court .badge{margin-inline-end:3.5rem}
+  .board-projecting .board .court-toggle span{top:50%;bottom:auto;transform:translateY(-50%)}
+  .board-projecting .board :is(.now,.next,.last){padding:8px 12px}
+  .board-projecting .board :is(.now,.next) h3{margin-bottom:4px}
+  .board-projecting .board .teams{margin:5px 0 0;gap:2px}
+  .board-projecting .board .teams strong{font-size:clamp(18px,2vw,29px)}
+  .board-projecting .board .next .teams strong{font-size:clamp(16px,1.5vw,22px)}
+  .board-projecting .site-credit{padding-top:8px}
+}
 </style>
 </head>
 <body>
@@ -256,20 +276,29 @@ body.award-mode{background:#091427;color:#fff}
     <details id="batchSetup">
       <summary>批次建立單淘汰賽程</summary>
       <p>先用籤號建立對戰與晉級關係。球場依啟用數輪派，時間留待填寫。</p>
+      <div class="fields">
+        <label>排賽方式<select id="schedulePattern"><option value="group">依組別排完</option><option value="round">各組逐輪交錯</option></select></label>
+        <label>組別優先順序<select id="schedulePriority"></select></label>
+      </div>
+      <p id="schedulePatternHelp" class="meta"></p>
+      <p id="scheduleAppliedOrder" class="meta"></p>
       <div id="generatorGroups"></div>
       <div class="flex">
         <button id="generateFixtures" class="primary" type="button">建立賽程</button>
         <button id="goDrawSetup" type="button">前往抽籤</button>
+        <button id="reorderFixtures" type="button">重排已建立場次</button>
       </div>
+      <p id="reorderHelp" class="meta"></p>
     </details>
   </section>
   <section>
     <h3 id="editorTitle">新增場次</h3>
     <form id="fixtureForm">
+      <p id="fixturePhaseHelp" hidden>各組逐輪交錯模式依階段與場次叫號。</p>
       <div class="fields">
         <label>組別<select id="group" name="group"></select></label>
         <label>場地<select id="court" name="court"></select></label>
-        <label>預定時間<input name="time" type="time"></label>
+        <label id="fixtureTimeField">預定時間<input name="time" type="time"></label>
         <label>輪次<input name="round" maxlength="24" placeholder="例如：初賽、準決賽"></label>
       </div>
       <div class="fields">
@@ -501,6 +530,7 @@ const mobileViewport=matchMedia("(max-width: 760px), (max-width: 900px) and (poi
 let mobileCourt=courtIds[0];
 let mobileScheduleGroup="";
 let mobileScheduleStatus="";
+let overviewByMatch=true;
 let mobileBracketView="rounds";
 let mobileBracketRound="";
 let openResult = null;
@@ -622,8 +652,14 @@ function banner(text) {
 function showNotice() {
   $("notice").textContent=[statusMessage,storageError?"此瀏覽器的本機儲存無法使用或讀取失敗，請使用匯出備份。":""].filter(Boolean).join("　");
 }
+function phaseCalling(tournament=state) {
+  return tournament.scheduleOrder?.pattern==="round";
+}
+function fixtureTimeLabel(m) {
+  return phaseCalling()?"":m.time||"時間待公布";
+}
 function groupLine(m) {
-  return [matchLabel(m.id),m.group,m.round,m.time||"時間待公布"].filter(Boolean).join(" · ");
+  return [matchLabel(m.id),m.group,m.round,fixtureTimeLabel(m)].filter(Boolean).join(" · ");
 }
 function statusBadge(m) {
   const stateKey=m?.status;
@@ -636,7 +672,7 @@ function teamLines(m) {
   return node;
 }
 function compareSlots(a,b) {
-  return (a.time||"99:99").localeCompare(b.time||"99:99") || a.id-b.id;
+  return (phaseCalling()?0:(a.time||"99:99").localeCompare(b.time||"99:99")) || a.id-b.id;
 }
 function anotherActive(m) {
   const teams=m.sides.map(s=>resolve(s,m.group));
@@ -644,6 +680,8 @@ function anotherActive(m) {
     (other.court===m.court||other.sides.some(s=>teams.includes(resolve(s,other.group)))));
 }
 function advance(m,status) {
+  const waiting=phaseWait(m,phaseProgress());
+  if (m.status==="ready"&&waiting) return banner(waiting);
   if (!ready(m)) return banner("此場次的兩隊均確認後才能操作。");
   const conflict=anotherActive(m);
   if (conflict) return banner(matchLabel(conflict.id)+"已占用球場或有同隊出賽。");
@@ -674,7 +712,7 @@ function finish(m,form) {
   openResult=null;
   save(matchLabel(m.id)+"｜"+resultText(m));
 }
-function checkSingleElimination(matches,group,draws) {
+function checkSingleElimination(matches,group,draws,checkTimes=!phaseCalling()) {
   const entries=new Map();
   const feeds=new Set();
   const times=new Map();
@@ -686,7 +724,7 @@ function checkSingleElimination(matches,group,draws) {
         const previous=ids.get(Number(side.slice(2)));
         if (feeds.has(side)) throw Error(matchLabel(side.slice(2))+"的勝隊只能接到一場後續比賽。");
         feeds.add(side);
-        if (previous?.time&&m.time&&previous.time>=m.time)
+        if (checkTimes&&previous?.time&&m.time&&previous.time>=m.time)
           throw Error(matchLabel(m.id)+"的預定時間須晚於 "+matchLabel(previous.id)+"。");
         continue;
       }
@@ -694,7 +732,7 @@ function checkSingleElimination(matches,group,draws) {
       if (entries.has(key)) throw Error("同一隊或籤號只能有一個起始場次，請檢查 "+matchLabel(entries.get(key))+" 與 "+matchLabel(m.id)+"。");
       entries.set(key,m.id);
     }
-    if (m.time) {
+    if (checkTimes&&m.time) {
       const key=m.court+m.time;
       if (times.has(key)) throw Error(m.court+" 場 "+m.time+" 已安排 "+matchLabel(times.get(key))+"。");
       times.set(key,m.id);
@@ -706,6 +744,8 @@ function linked(source) {
   return state.matches.filter(m=>m.sides.some(s=>s==="w:"+source.id||s==="l:"+source.id));
 }
 function undo(m) {
+  const later=startedLaterPhase(m);
+  if (later) return banner("第 "+later+" 階已有場次開始，請先退回後續階段的場次。");
   if (courtIds.indexOf(m.court)>=state.count) return banner("請先啟用這場比賽的球場。");
   if (linked(m).some(next=>next.status!=="ready")) return banner("後續場次已在進行或結束，請先處理後續場次。");
   if (state.matches.some(next=>next.id!==m.id&&next.court===m.court&&isActive(next))) return banner("該球場已有進行中的場次。");
@@ -758,15 +798,16 @@ function resultForm(m) {
   form.addEventListener("submit",event=>{event.preventDefault();finish(m,form);});
   return form;
 }
-function courtQueue(court) {
+function courtQueue(court,progress=phaseProgress()) {
   const matches=state.matches.filter(m=>m.court===court);
   const active=matches.find(isActive);
   const queued=matches.filter(m=>m.status==="ready").sort(compareSlots);
-  const callable=active?null:queued.find(m=>ready(m)&&!anotherActive(m));
-  return {matches,active,queued,callable,current:active||callable||queued[0]};
+  const callable=active?null:queued.find(m=>!phaseWait(m,progress)&&ready(m)&&!anotherActive(m));
+  const firstInPhase=progress&&queued.find(m=>progress.matches.includes(m));
+  return {matches,active,queued,callable,current:active||callable||firstInPhase||queued[0],progress};
 }
 function courtCard(court,queue=courtQueue(court)) {
-  const {matches:onCourt,active,queued,callable,current}=queue;
+  const {matches:onCourt,active,queued,callable,current,progress}=queue;
   const next=queued.find(m=>m!==current);
   const completed=latestResult(onCourt);
   const showControls=!boardProjection||courtControls===court||Boolean(current&&openResult===current.id);
@@ -774,7 +815,8 @@ function courtCard(court,queue=courtQueue(court)) {
   card.dataset.court=court;
   card.dataset.stage=current?.status||"";
   const title=make("div",undefined,"court");
-  title.append(make("h2",court+" 場"),statusBadge(current));
+  const waiting=current?.status==="ready"?phaseWait(current,progress):"";
+  title.append(make("h2",court+" 場"),waiting?make("span","等待開放","badge wait"):statusBadge(current));
   if (boardProjection&&current) {
     const toggle=button("",()=>{
       const isOpen=courtControls===court||openResult===current.id;
@@ -792,12 +834,13 @@ function courtCard(court,queue=courtQueue(court)) {
   now.append(make("h3",active?"目前場次":"本場待開賽"));
   if (current) {
     now.append(make("p",groupLine(current),"meta"),teamLines(current));
+    if (waiting) now.append(make("p",waiting,"warn"));
     if (showControls) {
       const actions=make("div",undefined,"flex");
       if (current.status==="ready") {
         const call=button("請上場",()=>advance(current,"call"),true);
         const conflict=ready(current)?anotherActive(current):null;
-        call.disabled=!ready(current)||Boolean(conflict);
+        call.disabled=Boolean(waiting)||!ready(current)||Boolean(conflict);
         actions.append(call);
         if (conflict) now.append(make("p","隊伍正在 "+conflict.court+" 場出賽或等待開賽。","meta"));
         if (callable===current&&current!==queued[0]) now.append(make("p","原先場次尚未就緒，可先唱名此場。","meta"));
@@ -814,7 +857,7 @@ function courtCard(court,queue=courtQueue(court)) {
   } else now.append(make("p","尚無待賽場次","empty"));
   card.append(title,now);
   const nextNode=make("section",undefined,"next");
-  nextNode.append(make("h3",next&&ready(next)?"下一場・請準備":"下一場"));
+  nextNode.append(make("h3",next&&ready(next)&&!phaseWait(next,progress)?"下一場・請準備":"下一場"));
   if (next) {
     nextNode.append(make("p",groupLine(next),"meta"));
     if (!ready(next)) nextNode.append(statusBadge(next));
@@ -846,11 +889,11 @@ function winnerSummary(m,showPath=true) {
   if (showPath) summary.append(make("p",matchLabel(m.id)+(target?" · 晉級至 "+target:""),"meta"));
   return summary;
 }
-function matchOverviewRow(m,preview=false) {
+function matchOverviewRow(m,preview=false,showGroup=false) {
   const row=preview?make("div"):button("",()=>openSettings(m.id));
   row.className="overview-row";
   const meta=make("span",undefined,"flex");
-  const heading=preview?[matchLabel(m.id),m.round]:[matchLabel(m.id),m.round,m.court+" 場",m.time||"時間待公布"];
+  const heading=preview?[matchLabel(m.id),m.round]:[matchLabel(m.id),showGroup?m.group:"",m.round,m.court+" 場",fixtureTimeLabel(m)];
   meta.append(make("span",heading.filter(Boolean).join(" · "),"meta"));
   if (!preview) meta.append(statusBadge(m));
   const lookup=preview?()=>null:find;
@@ -887,11 +930,30 @@ function scheduleOverview(panel) {
     );
     panel.append(filters);
   }
+  const order=make("div",undefined,"flex");
+  order.setAttribute("role","group");
+  order.setAttribute("aria-label","場次顯示方式");
+  for (const [label,byMatch] of [["按組別",false],["依場次順序",true]]) {
+    const control=button(label,()=>{overviewByMatch=byMatch;render();},overviewByMatch===byMatch);
+    control.setAttribute("aria-pressed",String(overviewByMatch===byMatch));
+    order.append(control);
+  }
+  panel.append(order);
+  const visible=state.matches.filter(m=>!mobile||
+    ((!mobileScheduleGroup||m.group===mobileScheduleGroup)&&(!mobileScheduleStatus||m.status===mobileScheduleStatus)));
+  if (overviewByMatch) {
+    const list=make("section",undefined,"overview-group");
+    list.append(make("h3","依場次順序 · "+visible.length+" 場"));
+    if (!visible.length) list.append(make("p","沒有符合條件的場次","meta"));
+    for (const m of visible.sort(compareSlots)) list.append(matchOverviewRow(m,false,true));
+    panel.append(list);
+    return panel;
+  }
   const grid=make("div",undefined,"overview-groups");
   for (const group of groups) {
     if (mobile&&mobileScheduleGroup&&mobileScheduleGroup!==group) continue;
     const section=make("section",undefined,"overview-group");
-    const matches=state.matches.filter(m=>m.group===group&&(!mobile||!mobileScheduleStatus||m.status===mobileScheduleStatus)).sort(compareSlots);
+    const matches=visible.filter(m=>m.group===group).sort(compareSlots);
     section.append(make("h3",group+" · "+matches.length+" 場"));
     if (!matches.length) section.append(make("p",mobile&&mobileScheduleStatus?"沒有符合條件的場次":"尚未安排","meta"));
     for (const m of matches) section.append(matchOverviewRow(m));
@@ -1342,13 +1404,16 @@ function render() {
     const board=make("div",undefined,"board");
     board.style.setProperty("--courts",state.count);
     const courts=courtIds.slice(0,state.count);
+    const progress=phaseProgress();
+    const phaseNotice=progress?make("p",phaseSummary(progress),"phase-status"):null;
+    if (phaseNotice) phaseNotice.setAttribute("role","status");
     if (!courts.includes(mobileCourt)) mobileCourt=courts[0];
     if (mobile&&!projectingBoard) {
       const picker=make("div",undefined,"mobile-court-picker");
       picker.style.setProperty("--court-tabs",courts.length);
       picker.setAttribute("role","group");
       picker.setAttribute("aria-label","切換球場");
-      const queues=new Map(courts.map(court=>[court,courtQueue(court)]));
+      const queues=new Map(courts.map(court=>[court,courtQueue(court,progress)]));
       for (const [court,queue] of queues) {
         const match=queue.current||latestResult(queue.matches);
         const control=button("",()=>{
@@ -1358,14 +1423,15 @@ function render() {
           render();
         });
         control.setAttribute("aria-pressed",String(mobileCourt===court));
-        control.append(make("strong",court+" 場"),statusBadge(match));
+        const waiting=match?.status==="ready"&&phaseWait(match,progress);
+        control.append(make("strong",court+" 場"),waiting?make("span","等待開放","badge wait"):statusBadge(match));
         picker.append(control);
       }
       board.append(courtCard(mobileCourt,queues.get(mobileCourt)));
-      $("view").replaceChildren(picker,board);
+      $("view").replaceChildren(...(phaseNotice?[phaseNotice]:[]),picker,board);
     } else {
-      for (const court of courts) board.append(courtCard(court));
-      $("view").replaceChildren(board);
+      for (const court of courts) board.append(courtCard(court,courtQueue(court,progress)));
+      $("view").replaceChildren(...(phaseNotice?[phaseNotice]:[]),board);
     }
   }
   showNotice();
@@ -1407,7 +1473,11 @@ function loadEditor() {
   const locked=m&&!editable(m);
   $("group").disabled=Boolean(m);
   for (const id of ["court","sideA","sideB","saveFixture"]) $(id).disabled=Boolean(locked);
-  editor.elements.time.disabled=editor.elements.round.disabled=Boolean(locked);
+  const phased=phaseCalling();
+  $("fixtureTimeField").hidden=phased;
+  $("fixturePhaseHelp").hidden=!phased;
+  editor.elements.time.disabled=phased||Boolean(locked);
+  editor.elements.round.disabled=Boolean(locked);
   $("resetFixture").hidden=!locked;
   if (locked) $("setupMessage").textContent="此場正在進行或已有賽果。要修改場次，可先退回待開賽。";
   const courtOptions=courtIds.filter((court,index)=>index<state.count||court===m?.court);
@@ -1440,7 +1510,121 @@ function availableGroups() {
   return groups.filter(group=>roster[group].length>=2&&
     (!state.matches.some(m=>m.group===group)||legacySchedule(group)?.canReplace));
 }
+const priorityOptions=groups.flatMap(first=>groups.filter(second=>second!==first).map(second=>
+  [first,second,groups.find(group=>group!==first&&group!==second)]));
+$("schedulePriority").append(...priorityOptions.map((order,index)=>option(String(index),order.join(" → "))));
+function selectedScheduleOrder() {
+  return {pattern:$("schedulePattern").value,priority:Number($("schedulePriority").value)};
+}
+function chosenPriority() {
+  return priorityOptions[selectedScheduleOrder().priority];
+}
+function showAppliedScheduleOrder() {
+  const label=$("scheduleAppliedOrder");
+  const matches=state.matches.slice().sort((a,b)=>a.id-b.id);
+  if (!matches.length) {
+    label.textContent="排賽選項會在按「建立場次」後套用。";
+    return;
+  }
+  const blocks=matches.filter((m,i)=>!i||m.group!==matches[i-1].group||m.round!==matches[i-1].round);
+  label.textContent="目前場次開頭："+blocks.slice(0,3).map(m=>m.group+(m.round?" "+m.round:"")).join(" → ")+
+    (blocks.length>3?"…":"")+"。選新順序後，按「重排已建立場次」才會套用。";
+}
+function schedulePatternHelp() {
+  $("schedulePatternHelp").textContent=$("schedulePattern").value==="round"
+    ?"各組本階賽果登記完畢才開放下一階。同階依組別優先順序唱名，前組都已開賽或完賽後，其他空場可讓下一組補位。"
+    :"依選定的組別順序，先排完一組再排下一組。";
+}
+$("schedulePattern").onchange=schedulePatternHelp;
+function fixturePhases(fixtures,priority) {
+  const rounds=priority.map(group=>{
+    const blocks=[];
+    for (const match of fixtures.filter(m=>m.group===group)) {
+      if (blocks.at(-1)?.[0].round===match.round) blocks.at(-1).push(match);
+      else blocks.push([match]);
+    }
+    return blocks;
+  });
+  const count=Math.max(...rounds.map(blocks=>blocks.length));
+  return Array.from({length:count},(_,i)=>rounds.flatMap(blocks=>blocks[i]||[]));
+}
+function currentPhases() {
+  const order=state.scheduleOrder;
+  const priority=priorityOptions[order?.priority];
+  return order?.pattern==="round"&&priority?fixturePhases(state.matches,priority):[];
+}
+function startedLaterPhase(match) {
+  const phases=currentPhases();
+  const index=phases.findIndex(matches=>matches.includes(match));
+  if (index<0) return 0;
+  return phases.findIndex((matches,i)=>i>index&&matches.some(m=>m.status!=="ready"))+1;
+}
+function phaseProgress() {
+  const phases=currentPhases();
+  if (!phases.length) return null;
+  const index=phases.findIndex(matches=>matches.some(m=>m.status!=="done"));
+  const matches=phases[index]||[];
+  const next=matches.find(m=>m.status==="ready"||m.status==="call");
+  return {index,matches,next};
+}
+function phaseWait(match,progress) {
+  if (!progress||progress.index<0||match.status!=="ready") return "";
+  const label="第 "+(progress.index+1)+" 階";
+  if (!progress.matches.includes(match)) return "等待"+label+"全部賽果登記完成。";
+  if (progress.next&&match.group!==progress.next.group) return "等待"+progress.next.group+"本階剩餘場次開始比賽。";
+  return "";
+}
+function phaseSummary(progress) {
+  if (progress.index<0) return "各階段賽事已完成";
+  const finished=progress.matches.filter(m=>m.status==="done").length;
+  return "第 "+(progress.index+1)+" 階｜已完成 "+finished+" / "+progress.matches.length+" 場"+
+    (progress.next?"｜優先唱名 "+progress.next.group:"｜等待本階賽果");
+}
+function orderFixtures(fixtures,priority,interleave,firstId) {
+  const ordered=interleave?fixturePhases(fixtures,priority).flat():priority.flatMap(group=>fixtures.filter(m=>m.group===group));
+  const numbers=new Map(ordered.map((m,index)=>[m.id,firstId+index]));
+  return ordered.map((m,index)=>({...m,id:numbers.get(m.id),court:courtIds[index%state.count],
+    sides:m.sides.map(side=>side.replace(/^([wl]):(\d+)$/,(whole,kind,id)=>
+      numbers.has(Number(id))?kind+":"+numbers.get(Number(id)):whole))}));
+}
+function reorderBlocker() {
+  if (!state.matches.length) return "建立賽程後可重新排序。";
+  if (state.matches.some(m=>m.status!=="ready")) return "已有場次唱名、開賽或完賽，不能批次重排。";
+  if (!phaseCalling()&&state.matches.some(m=>m.time)) return "已有場次填入預定時間，請用個別場次設定調整。";
+  return "";
+}
+$("reorderFixtures").onclick=()=>{
+  const blocker=reorderBlocker();
+  if (blocker) return;
+  const priority=chosenPriority();
+  const interleave=$("schedulePattern").value==="round";
+  const first=Math.min(...state.matches.map(m=>m.id));
+  const matches=orderFixtures(state.matches,priority,interleave,first);
+  if (!confirm("依選定順序重排 "+matches.length+" 場？場次號與球場會重新分配，隊伍和籤號會保留。可用「復原上一步」恢復。")) return;
+  try {
+    const candidate=validate({...state,matches,scheduleOrder:selectedScheduleOrder()});
+    for (const group of groups) checkSingleElimination(candidate.matches,group,candidate.draws,!phaseCalling(candidate));
+    if (!phaseCalling(candidate)) {
+      for (const m of candidate.matches.filter(m=>m.time)) checkFixtureTimes(candidate.matches,m.id);
+    }
+    state=candidate;
+  } catch(error) {
+    $("setupMessage").textContent="無法重排。"+error.message;
+    return;
+  }
+  visibleMatch=null;
+  openResult=null;
+  overviewByMatch=true;
+  setupRefresh();
+  $("setupMessage").textContent="已重排 "+matches.length+" 場。";
+  save("已重排 "+matches.length+" 場，可到「全部場次」查看。");
+};
 function generatorView() {
+  schedulePatternHelp();
+  showAppliedScheduleOrder();
+  const blocker=reorderBlocker();
+  $("reorderFixtures").disabled=Boolean(blocker);
+  $("reorderHelp").textContent=blocker||"可重排所有尚未開始且未填時間的場次，保留既有籤號。";
   const area=$("generatorGroups");
   area.replaceChildren();
   const eligible=new Set(availableGroups());
@@ -1481,23 +1665,21 @@ function generatorView() {
 }
 function generateFixtures(selected) {
   const eligible=new Set(availableGroups());
-  const chosen=groups.filter(g=>eligible.has(g)&&selected.includes(g));
-  const batch=[];
+  const priority=chosenPriority();
+  const interleave=$("schedulePattern").value==="round";
+  const chosen=priority.filter(g=>eligible.has(g)&&selected.includes(g));
+  const fixtures=[];
   const start=Math.max(0,...state.matches.map(m=>m.id))+1;
-  for (const group of chosen) {
-    const offset=batch.length;
-    const fixtures=singleElimination(group,start+offset);
-    fixtures.forEach((m,i)=>{m.court=courtIds[(offset+i)%state.count];});
-    batch.push(...fixtures);
-  }
+  for (const group of chosen) fixtures.push(...singleElimination(group,start+fixtures.length));
+  const batch=orderFixtures(fixtures,priority,interleave,start);
   if (!batch.length) return;
   const replaced=new Set(chosen.filter(group=>legacySchedule(group)?.canReplace));
   const change=replaced.size?"將取代 "+[...replaced].join("、")+"未開賽的舊場次及其時間、球場配置。既有籤號會保留。":"";
-  if (!confirm("為"+chosen.join("、")+"建立 "+batch.length+" 場單淘汰賽程？"+change+"新場次時間欄先留白。可用「復原上一步」恢復。")) return;
+  if (!confirm("依「"+(interleave?"各組逐輪交錯":"依組別排完")+"」為"+chosen.join("、")+"建立 "+batch.length+" 場單淘汰賽程？"+change+"可用「復原上一步」恢復。")) return;
   try {
     const keep=state.matches.filter(m=>!replaced.has(m.group));
-    const candidate=validate({...state,matches:[...keep,...batch]});
-    for (const group of chosen) checkSingleElimination(candidate.matches,group,candidate.draws);
+    const candidate=validate({...state,matches:[...keep,...batch],scheduleOrder:keep.length?state.scheduleOrder||null:selectedScheduleOrder()});
+    for (const group of chosen) checkSingleElimination(candidate.matches,group,candidate.draws,!phaseCalling(candidate));
     state=candidate;
   } catch(error) {
     $("setupMessage").textContent=error.message;
@@ -1507,6 +1689,7 @@ function generateFixtures(selected) {
   const nextGroup=openGroups.includes(visibleGroup)?visibleGroup:openGroups[0];
   setup.close();
   if (nextGroup) goToDraw(nextGroup);
+  overviewByMatch=true;
   const message="已批次建立 "+batch.length+" 場單淘汰賽程";
   save(message+(nextGroup?"，可開始抽籤。":"，所選組別的籤號已齊。"));
 }
@@ -1520,6 +1703,11 @@ function setupRefresh(selected="") {
 }
 function openSettings(id="") {
   $("setupMessage").textContent="";
+  const order=state.scheduleOrder;
+  if (order&&["group","round"].includes(order.pattern)&&priorityOptions[order.priority]) {
+    $("schedulePattern").value=order.pattern;
+    $("schedulePriority").value=String(order.priority);
+  }
   setupRefresh(id);
   setup.showModal();
 }
@@ -1565,7 +1753,8 @@ editor.onsubmit=event=>{
   const sides=[values.get("sideA"),values.get("sideB")];
   if (sides[0]===sides[1]) { $("setupMessage").textContent="請選擇兩個不同隊伍或來源。";return; }
   const id=editing?.id||Math.max(0,...state.matches.map(m=>m.id))+1;
-  const fixture=createMatch(id,values.get("court"),group,String(values.get("round")).trim(),values.get("time"),sides);
+  const time=phaseCalling()?editing?.time||"":values.get("time");
+  const fixture=createMatch(id,values.get("court"),group,String(values.get("round")).trim(),time,sides);
   const placement=placementType(fixture.round);
   if (sides.some(s=>typeof s==="string"&&s.startsWith("l:"))&&!placement) {
     $("setupMessage").textContent="敗隊來源限名次賽。輪次請填「季軍賽」或「第五名賽」。";
@@ -1579,7 +1768,7 @@ editor.onsubmit=event=>{
   try {
     const candidate=validate({...state,matches});
     checkSingleElimination(matches,group,candidate.draws);
-    checkFixtureTimes(matches,id);
+    if (!phaseCalling(candidate)) checkFixtureTimes(matches,id);
     state=candidate;
   } catch(error) {$("setupMessage").textContent=error.message;return;}
   $("setupMessage").textContent="已儲存"+matchLabel(id)+"。";
@@ -1612,6 +1801,8 @@ $("removeFixture").onclick=()=>{
 $("resetFixture").onclick=()=>{
   const m=find($("editSelect").value);
   if (!m||editable(m)) return;
+  const later=startedLaterPhase(m);
+  if (later) { $("setupMessage").textContent="第 "+later+" 階已有場次開始，請先退回後續階段的場次。";return; }
   const ids=descendants(m);
   const resetting=state.matches.filter(n=>ids.has(n.id)&&!editable(n));
   const extra=resetting.length>1?"，並撤回 "+(resetting.length-1)+" 場後續場次的進度與賽果":"";

@@ -234,6 +234,130 @@ body.award-mode{background:#091427;color:#fff}
   .board-projecting .board .next .teams strong{font-size:clamp(16px,1.5vw,22px)}
   .board-projecting .site-credit{padding-top:8px}
 }
+
+.circular-layout,.circular-box{display:grid;gap:10px;min-width:0}
+.circular-box{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:clamp(9px,1.25vw,18px)}
+.circular-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:8px}
+.circular-picker [aria-pressed=true]{border-color:var(--accent)}
+.circular-table-wrap{overflow:auto;max-width:100%}
+.circular-table-wrap table{font-size:.88rem;width:100%;border-collapse:collapse;text-align:left}
+.circular-table-wrap :is(th,td){padding:7px;border-bottom:1px solid var(--line);min-width:3.25rem;vertical-align:top}
+.circular-table-wrap th{color:var(--accent)}
+.circular-match{border:1px solid var(--line);border-radius:8px}
+.circular-match button{justify-self:start}
+.circular-time-notice{line-height:1.45}
+.circular-current.board-projecting .board .court .badge{margin-inline-end:0;white-space:normal}
+.circular-current.board-projecting .board .court button{font-size:.85rem;padding:5px 8px}
+.circular-current.board-projecting .circular-layout{gap:5px}
+.circular-current.board-projecting .circular-layout>.phase-status{margin-bottom:0}
+.circular-flow.focused-bracket{overflow:auto}
+.circular-flow.focused-bracket main{height:auto;min-height:100dvh}
+.circular-current dialog label:has([type=checkbox]){grid-template-columns:auto 1fr;align-items:center}
+.circular-current dialog label [type=checkbox]{width:auto}
+#circularDialog>.flex:first-child{justify-content:space-between;position:sticky;top:0;background:var(--panel);z-index:1}
+#circularDialog>:not(:first-child){margin-top:9px}
+.circular-current .award-grid .award-card[data-rank="5"]{border-style:dashed}
+@media(max-width:760px){.circular-table-wrap table{min-width:430px}}
+@media print{
+  .circular-current{background:white;color:black;color-scheme:light}
+  .circular-current :is(nav,button,.circular-print-hide,#notice,.site-credit){display:none!important}
+  .circular-current :is(main,.circular-box,.overview-row){display:block;background:white;color:black;padding:4px;border-color:#bbb}
+  .circular-current .overview-row{break-inside:avoid}
+  .circular-current .meta{color:#262626}
+}
+
+.circular-court-actions{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.circular-inline-score{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;width:100%}
+.circular-inline-score input{font-size:1.05rem}
+.circular-court-actions .circular-error{width:100%}
+.circular-flow-page{display:flex;flex-direction:column;gap:7px;min-width:0}
+.circular-flow-tools{justify-content:space-between;flex:none}
+.circular-flow-note{color:var(--muted);font-size:.9rem;line-height:1.3;flex:none}
+.circular-wires{width:100%;height:100%;min-height:0;overflow:visible;pointer-events:none}
+.circular-wires path{stroke:#7ceac1;fill:none;stroke-width:2.3}
+.circular-wires path.bronze{stroke:#ffd282;stroke-dasharray:5 4}
+.circular-graph-match{display:grid;gap:4px;padding:8px 11px;background:var(--panel);border:1px solid #517083;border-radius:9px;min-width:0}
+.circular-graph-match h3{font-size:clamp(.91rem,1.3vw,1.15rem);color:#a7f2d6}
+.circular-graph-team{display:flex;gap:8px;align-items:center;justify-content:space-between;font-size:clamp(1rem,1.53vw,1.45rem);line-height:1.18;overflow-wrap:anywhere}
+.circular-graph-team strong{min-width:0}
+.circular-graph-team.winning{color:#a9ffd8}
+.circular-graph-score{font-variant-numeric:tabular-nums;font-weight:900;flex:none}
+.circular-graph-source{color:var(--muted);font-size:clamp(.75rem,1vw,.93rem);line-height:1.28;overflow-wrap:anywhere}
+.circular-bracket-projection.focused-bracket{overflow:hidden}
+.circular-bracket-projection.focused-bracket main{min-height:0;height:100dvh}
+.circular-bracket-projection .circular-flow-page{height:100%}
+.circular-bracket-projection .notice{display:none}
+.award-reveal.tied{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.award-reveal.tied .award-card{min-height:110px;padding:10px}
+.award-reveal.tied .award-team{font-size:clamp(22px,3vw,42px)}
+.award-reveal.tied .award-players{font-size:clamp(15px,1.6vw,24px)}
+@media(max-width:760px){
+  .circular-wires{display:none}
+  .circular-bracket-projection.focused-bracket{overflow:auto}
+  .circular-bracket-projection.focused-bracket main{height:auto;min-height:100dvh}
+}
+
+.circular-parent-scroll{flex:1;display:flex;min-height:520px;min-width:0;overflow:auto;border:1px solid #a7b9c4;border-radius:12px;background:#f6f9f9}
+.circular-parent-tree{flex:1;display:grid;grid-template-columns:minmax(0,1fr) clamp(164px,17vw,270px);color:#15334a;min-width:0}
+.circular-parent-main,.circular-parent-bronze{position:relative;min-width:0}
+.circular-parent-main .circular-wires{position:absolute;inset:0}
+.circular-parent-main .circular-wires path{stroke:#31546c;stroke-width:2}
+.circular-parent-main .circular-wires path.bronze{stroke:#97620d;stroke-width:2;stroke-dasharray:6 4}
+.circular-parent-node{position:absolute;transform:translate(-50%,-50%);z-index:1}
+.circular-parent-tree .circular-graph-match{background:#fff;border:1px solid #92afbd;gap:3px;padding:7px 9px;box-shadow:0 1px 6px #19394d14}
+.circular-parent-main .circular-graph-match{width:clamp(135px,23%,280px)}
+.circular-parent-tree .circular-graph-match h3{font-size:clamp(.82rem,1.1vw,1.04rem);color:#244b63}
+.circular-parent-tree .circular-graph-team{font-size:clamp(1rem,1.4vw,1.33rem);line-height:1.16}
+.circular-parent-tree .circular-graph-team.winning{color:#086240}
+.circular-parent-tree .circular-graph-source{color:#4c6170}
+.circular-parent-champion{display:flex;align-items:center;gap:9px;min-height:36px;max-width:50%;padding:6px 12px;border:1px solid #8faebc;border-radius:8px;background:#edf5f6;font-weight:800;text-align:center}
+.circular-parent-champion strong{overflow-wrap:anywhere}
+.circular-parent-champion.decided{background:#e1f4e8;border-color:#76ab92;color:#075d42}
+.circular-parent-leaf{transform:translate(-50%,0);width:11.8%;padding:4px 2px 0;background:#f6f9f9;display:grid;text-align:center;gap:3px;font-size:clamp(.88rem,1.27vw,1.15rem);line-height:1.16;overflow-wrap:anywhere}
+.circular-parent-leaf span{font-size:clamp(.78rem,1.1vw,1rem);color:#3d5c6c}
+.circular-parent-bronze .circular-graph-match{position:absolute;top:55%;left:0;right:8px;transform:translateY(-50%);border-color:#c79843;background:#fffcf3}
+.circular-parent-bronze .circular-graph-match h3{color:#7c5311}
+.circular-bracket-projection .circular-parent-scroll{min-height:0}
+@media(max-width:760px){
+  .circular-parent-tree{min-width:960px;min-height:540px}
+  .circular-parent-main .circular-wires{display:block}
+}
+
+.circular-pools-tree{grid-template-columns:minmax(0,1fr)}
+.circular-pools-tree .circular-parent-main .circular-graph-match{width:clamp(190px,27%,400px)}
+.circular-pools-tree .circular-graph-pool{gap:4px}
+.circular-graph-pool-rank{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:9px;align-items:baseline;line-height:1.18}
+.circular-graph-pool-rank span{font-size:clamp(.76rem,1.05vw,.95rem);color:#416175}
+.circular-graph-pool-rank strong{font-size:clamp(.99rem,1.3vw,1.18rem);overflow-wrap:anywhere}
+.circular-pools-tree .circular-pool-bronze{border-color:#c79843;background:#fffcf3}
+.circular-pools-tree .circular-pool-bronze h3{color:#7c5311}
+
+
+.circular-parent-leaf{padding-bottom:4px}
+.circular-live-strip{display:grid;grid-template-columns:repeat(var(--court-columns),minmax(0,1fr));gap:6px;flex:none}
+.circular-live-court{display:flex;align-items:center;gap:7px;min-width:0;min-height:32px;border:1px solid #3d596a;border-radius:7px;padding:4px 8px;background:#132a3c;text-align:left;color:#e8f5fa;font-size:clamp(.78rem,1vw,.94rem)}
+.circular-live-court-name{color:#d7f8ee;white-space:nowrap;flex:none}
+.circular-live-description{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0;flex:1}
+.circular-live-badge{border-radius:5px;padding:2px 5px;font-weight:800;line-height:1.15;white-space:nowrap;font-size:clamp(.69rem,.85vw,.81rem);flex:none;font-variant-numeric:tabular-nums}
+.circular-live-badge.call{background:#ffe4a7;color:#684302}
+.circular-live-badge.live{background:#cceaff;color:#104567}
+.circular-live-badge.done{background:#d7f3e2;color:#115c41}
+.circular-parent-tree .circular-graph-heading{display:flex;align-items:flex-start;justify-content:space-between;flex-wrap:nowrap;gap:4px;margin:0}
+.circular-parent-tree .circular-graph-match[data-stage="call"]{border-color:#a76912}
+.circular-parent-tree .circular-graph-match[data-stage="live"]{border-color:#2874a4}
+.circular-parent-tree .circular-graph-open{position:absolute;inset:0;z-index:2;background:transparent;border:0;border-radius:8px;min-height:0;padding:0}
+.circular-parent-tree .circular-graph-open:hover{background:#52798e0d}
+.circular-parent-tree .circular-graph-open:focus-visible{outline:3px solid #067e61;outline-offset:2px}
+.circular-parent-main .circular-wires path.winning{stroke:#137651;stroke-width:3.25}
+@media(max-width:600px){.circular-live-strip{grid-template-columns:minmax(0,1fr)}}
+
+
+.circular-next-steps{border-color:#477b78;background:#143245;gap:6px}
+#circularDialog .circular-setup-anchor{scroll-margin-top:56px}
+.circular-projection-status{justify-content:space-between}
+.circular-projection-status>.phase-status{margin:0}
+.circular-projection-status>button{border-color:#ba9259;background:#3a3127;color:#ffdfa8;font-weight:700;padding:6px 12px}
+.circular-projection-status>button:hover{background:#584333}
 </style>
 </head>
 <body>
@@ -353,6 +477,7 @@ const courtIds = ["A","B","C"];
 const groups = Object.keys(seventhRoster);
 const seventhPreviousCount = {"教職員志工組":9,"學生組":5,"親子組":18};
 const initialEdition={edition:7,date:"2026-12-20",place:"活動中心",teams:seventhRoster};
+let circularUI=null;
 const storageRoot = "ntcu-badminton-board-v1:";
 const statusText = { ready:"待開賽", call:"唱名中", live:"比賽中", done:"已結束" };
 const $ = id => document.getElementById(id);
@@ -450,6 +575,7 @@ function saveEditionList() {
   write("editions",JSON.stringify(editionList));
 }
 function editionHasRecords() {
+  if (event.edition===7&&circularUI?.hasCircularRecords()) return true;
   const active=data=>Boolean(data?.matches?.length||Object.values(data?.draws||{}).some(slots=>slots.some(Boolean)));
   if (active(state)&&mode==="official") return true;
   return ["official","demo"].some(which=>{
@@ -1359,6 +1485,15 @@ function drawView() {
   return panel;
 }
 function render() {
+  document.body.classList.remove("circular-current","circular-flow","circular-bracket-projection");
+  const circular=Boolean(circularUI?.isCurrent());
+  const tabs=(circular?["drawTab","scheduleTab","boardTab","awardsTab","bracketTab"]:["boardTab","scheduleTab","bracketTab","awardsTab","drawTab"]);
+  const nav=$("mainNav"), divider=nav.querySelector(".grow");
+  if (nav.firstElementChild.id!==tabs[0]) for (const id of tabs) nav.insertBefore($(id),divider);
+  $("boardTab").textContent="球場看板";
+  $("scheduleTab").textContent="全部場次";
+  $("bracketTab").textContent="對戰圖專頁";
+  $("demo").textContent="示範模式 · 練習場次";
   const mobile=mobileViewport.matches;
   document.body.classList.toggle("mobile-layout",mobile);
   const awardPage=tab==="awards";
@@ -1393,6 +1528,7 @@ function render() {
     $(id).disabled=!changes.redo.length;
     $(id).title=changes.redo.at(-1)?.message||"";
   }
+  if (circularUI?.isCurrent()) {circularUI.drawPage();return;}
   if (tab==="schedule") {
     $("view").replaceChildren(focused?scheduleView():scheduleOverview(make("div",undefined,"schedule")));
     if (focused) fitCurrentBracket();
@@ -1711,7 +1847,7 @@ function openSettings(id="") {
   setupRefresh(id);
   setup.showModal();
 }
-$("settings").onclick=()=>openSettings();
+$("settings").onclick=()=>circularUI?.isCurrent()?circularUI.settingsUI():openSettings();
 $("closeSetup").onclick=()=>setup.close();
 $("courtCount").onchange=()=>{
   const count=Number($("courtCount").value);
@@ -1813,8 +1949,8 @@ $("resetFixture").onclick=()=>{
   $("setupMessage").textContent="已退回待開賽，可調整場次。";
   save(matchLabel(m.id)+"退回待開賽");
 };
-for (const id of ["undoLast","undoSetup"]) $(id).onclick=()=>restore("undo");
-for (const id of ["redoLast","redoSetup"]) $(id).onclick=()=>restore("redo");
+for (const id of ["undoLast","undoSetup"]) $(id).onclick=()=>circularUI?.isCurrent()?circularUI.history("undo"):restore("undo");
+for (const id of ["redoLast","redoSetup"]) $(id).onclick=()=>circularUI?.isCurrent()?circularUI.history("redo"):restore("redo");
 function goToDraw(group=drawGroup) {
   leaveBracket();
   tab="draw";
@@ -1843,6 +1979,7 @@ $("scheduleTab").onclick=()=>{tab="schedule";openResult=null;render();};
 $("bracketTab").onclick=enterBracket;
 $("awardsTab").onclick=enterAwards;
 $("mode").onclick=()=>{
+  if (circularUI?.isCurrent()) return circularUI.practiceMode();
   mode=mode==="demo"?"official":"demo";
   write("mode",mode);
   state=loadState();
@@ -1865,6 +2002,7 @@ window.addEventListener("resize",fitCurrentBracket);
 mobileViewport.addEventListener("change",render);
 document.addEventListener("fullscreenchange",()=>{
   $("fullscreen").textContent=document.fullscreenElement?"退出全螢幕":"全螢幕";
+  if (document.fullscreenElement&&focused&&circularUI?.isCurrent()) circularUI.bracketProjection(true);
   fitCurrentBracket();
 });
 function resetTournament(useDemo=false) {
@@ -2040,6 +2178,7 @@ function placementType(round) {
   return 0;
 }
 function awardResults(group) {
+  if (circularUI?.isCurrent()) return circularUI.awardResultsFor(group);
   const matches=state.matches.filter(m=>m.group===group);
   const graph=verticalTree(matches,group);
   const results=awardLabels.slice(0,Math.min(6,roster[group].length))
@@ -2140,7 +2279,14 @@ function showRankEditor() {
   $("awardEdit").showModal();
 }
 function awardedPlaces() {
-  return awardResults(awardGroup).filter(place=>place.team).reverse();
+  const placed=awardResults(awardGroup).filter(place=>place.team).reverse();
+  if (!circularUI?.isCurrent()) return placed.map(place=>[place]);
+  const groups=[];
+  for (const place of placed) {
+    if (groups.at(-1)?.[0].rank===place.rank) groups.at(-1).push(place);
+    else groups.push([place]);
+  }
+  return groups;
 }
 function moveAwardReveal(delta) {
   if (awardReveal===null) return;
@@ -2175,8 +2321,8 @@ function awardScreen() {
     const actions=make("div",undefined,"flex");
     actions.append(button(fanfarePlaying()?"停止音樂":"播放頒獎音樂",playAwardMusic,true));
     if (!awardProjection) {
-      actions.append(button("匯入選手名單",()=>{memberFileEdition=event.edition;$("awardMembersFile").click();}),
-        button("確認名次",showRankEditor));
+      actions.append(button("匯入選手名單",()=>{memberFileEdition=event.edition;$("awardMembersFile").click();}));
+      if (!circularUI?.isCurrent()) actions.append(button("確認名次",showRankEditor));
     }
     toolbar.append(groupButtons,actions);
     panel.append(toolbar,awardAudioControls());
@@ -2192,7 +2338,7 @@ function awardScreen() {
       const prior=button("上一個名次",()=>moveAwardReveal(-1));
       prior.disabled=awardReveal===0;
       const next=toReveal[awardReveal];
-      controls.append(prior,button(next?"揭曉"+next.label:"顯示完整名單",()=>moveAwardReveal(1),true));
+      controls.append(prior,button(next?"揭曉"+next[0].label:"顯示完整名單",()=>moveAwardReveal(1),true));
       if (next) controls.append(button("查看完整名單",()=>{awardReveal=null;render();}));
       controls.append(make("span","可用鍵盤左右鍵切換","award-status"));
     }
@@ -2202,7 +2348,10 @@ function awardScreen() {
     const reveal=make("div",undefined,"award-reveal");
     reveal.setAttribute("aria-live","polite");
     const place=toReveal[Math.min(toReveal.length,awardReveal)-1];
-    if (place) reveal.append(awardCard(place,names));
+    if (place) {
+      reveal.classList.toggle("tied",place.length>1);
+      reveal.append(...place.map(item=>awardCard(item,names)));
+    }
     else {
       const standby=make("div",undefined,"award-card");
       standby.append(make("strong","即將揭曉","award-team"));
@@ -2318,6 +2467,7 @@ $("awardAudioFile").onchange=eventInput=>{
   render();
 };
 $("projectionButton").onclick=()=>{
+  if (focused&&circularUI?.isCurrent()) return circularUI.bracketProjection();
   if (tab==="awards") {awardProjection=!awardProjection;awardShowControls=false;}
   else if (tab==="board") {boardProjection=!boardProjection;courtControls=null;openResult=null;}
   render();
@@ -2365,6 +2515,1441 @@ $("awardRankForm").onsubmit=e=>{
   $("awardEdit").close();
   save(awardGroup+"名次已更新。");
 };
+function createCircularCompetition(rosters) {
+  const divisions = Object.keys(rosters);
+  const capacities = [[3,3,3],[4,4,3],[3,3,3,3,3,3,3,4]];
+  const teams = {}, slots = {}, pools = {}, matches = [];
+  const add = (division, code, stage, phase, sides, pool = null) => {
+    const match = {id:division+"-"+code, number:matches.length+1, division, code, stage, phase, sides, pool};
+    matches.push(match);
+    return match.id;
+  };
+  const draw = slot => ({slot});
+  const rank = (pool, place) => ({pool, place});
+  const result = (match, loser = false) => ({match, loser});
+  function roundRobin(division, key, name, stage, phase, sides, qualifiers) {
+    const id = division+"-"+key;
+    const pool = {id, division, name, stage, phase, sides, qualifiers, matches:[]};
+    pools[id] = pool;
+    for (let i=0; i<sides.length; i++) {
+      for (let j=i+1; j<sides.length; j++) {
+        pool.matches.push(add(division,key+"-"+(i+1)+(j+1),stage,phase,[sides[i],sides[j]],id));
+      }
+    }
+  }
+  const medals = {};
+  divisions.forEach((name,d) => {
+    const division = String(d);
+    teams[division] = rosters[name].map((team,i) => ({id:division+"T"+(i+1),name:team}));
+    slots[division] = [];
+    capacities[d].forEach((capacity,i) => {
+      const letter = String.fromCharCode(65+i);
+      const numbers = Array.from({length:capacity},(_,j) => division+"-"+letter+(j+1));
+      slots[division].push(...numbers);
+      roundRobin(division,"P"+letter,letter+" 組","預賽",0,numbers.map(draw),d===2?1:2);
+    });
+    const p = (letter,place) => rank(division+"-P"+letter,place);
+    if (d!==2) {
+      roundRobin(division,"FA","甲組","決賽循環",1,[p("A",1),p("B",2),p("C",1)],2);
+      roundRobin(division,"FB","乙組","決賽循環",1,[p("A",2),p("B",1),p("C",2)],2);
+      const finalRank = (letter,place) => rank(division+"-F"+letter,place);
+      medals[division] = {
+        final:add(division,"F","冠亞軍賽",3,[finalRank("A",1),finalRank("B",1)]),
+        bronze:add(division,"B","季殿軍賽",3,[finalRank("A",2),finalRank("B",2)]),
+        fifth:[finalRank("A",3),finalRank("B",3)]
+      };
+    } else {
+      const quarters = ["AB","CD","EF","GH"].map((letters,i) =>
+        add(division,"Q"+(i+1),"八強",1,[...letters].map(letter=>p(letter,1))));
+      const semi = [0,2].map((i,j) =>
+        add(division,"S"+(j+1),"準決賽",2,[result(quarters[i]),result(quarters[i+1])]));
+      medals[division] = {
+        final:add(division,"F","冠亞軍賽",3,semi.map(id=>result(id))),
+        bronze:add(division,"B","季殿軍賽",3,semi.map(id=>result(id,true))),
+        fifth:quarters.map(id=>result(id,true))
+      };
+    }
+  });
+  const lookup = Object.fromEntries(matches.map(m=>[m.id,m]));
+  const names = Object.fromEntries(Object.values(teams).flat().map(t=>[t.id,t.name]));
+  const capacitiesValid = divisions.map((_,i)=>teams[i].length===slots[i].length);
+  function label(source) {
+    if (source.slot) return source.slot.split("-")[1]+" 籤位";
+    if (source.pool) return pools[source.pool].name+"第 "+source.place+" 名";
+    return lookup[source.match].code+" "+(source.loser?"敗隊":"勝隊");
+  }
+  function resolve(source,state) {
+    if (source.slot) return state.draws[source.slot]||null;
+    if (source.pool) return state.locks[source.pool]?.[source.place-1]||null;
+    const score = state.results[source.match];
+    if (!score) return null;
+    return score.teams[source.loser?1-score.winner:score.winner];
+  }
+  const pair = (match,state) => match.sides.map(s=>resolve(s,state));
+  const officialPair = (match,state) => state.results[match.id]?.teams||state.active[match.id]?.teams||pair(match,state);
+  function excluded(pool,state) {
+    return new Set(pool.matches.flatMap(id=>{
+      const r=state.results[id];
+      return r&&r.kind!=="normal"?[r.teams[1-r.winner]]:[];
+    }));
+  }
+  function isExcluded(match,state) {
+    return Boolean(match.pool&&officialPair(match,state).some(id=>excluded(pools[match.pool],state).has(id)));
+  }
+  function standings(pool,state) {
+    const dropped = excluded(pool,state);
+    const entrants = pool.sides.map(s=>resolve(s,state));
+    const stats = Object.fromEntries(entrants.filter(Boolean).map(id=>[id,{id,played:0,wins:0,points:0,against:0,diff:0}]));
+    const direct = {};
+    let complete = entrants.every(Boolean)&&new Set(entrants).size===entrants.length;
+    for (const id of pool.matches) {
+      if (isExcluded(lookup[id],state)) continue;
+      const r = state.results[id];
+      if (!r || !r.teams.every(t=>stats[t])) { complete=false;continue; }
+      const [a,b] = r.teams;
+      direct[[a,b].sort().join("|")] = r.teams[r.winner];
+      for (let i=0;i<2;i++) {
+        const row=stats[r.teams[i]];
+        row.played++;row.wins+=Number(i===r.winner);
+        row.points+=r.scores[i];row.against+=r.scores[1-i];row.diff=row.points-row.against;
+      }
+    }
+    const ordered=[], unresolved=[];
+    function resolveTie(ids,headToHead) {
+      if (ids.length===1) { ordered.push(ids[0]);return; }
+      const key=ids.slice().sort().join("|");
+      if (headToHead&&ids.length===2&&direct[key]) {
+        ordered.push(direct[key],ids.find(id=>id!==direct[key]));return;
+      }
+      const saved=state.judgments[pool.id]?.[key];
+      if (saved?.length===ids.length&&new Set(saved).size===ids.length&&saved.every(id=>ids.includes(id))) {
+        ordered.push(...saved);return;
+      }
+      unresolved.push({key,ids});
+      ordered.push(...ids.map(()=>null));
+    }
+    const eligible=Object.values(stats).filter(s=>!dropped.has(s.id));
+    for (const wins of [...new Set(eligible.map(s=>s.wins))].sort((a,b)=>b-a)) {
+      const tied=eligible.filter(s=>s.wins===wins);
+      if (tied.length>=3&&state.rules.tie==="proposal") {
+        for (const diff of [...new Set(tied.map(s=>s.diff))].sort((a,b)=>b-a)) {
+          resolveTie(tied.filter(s=>s.diff===diff).map(s=>s.id),true);
+        }
+      } else resolveTie(tied.map(s=>s.id),state.rules.tie==="proposal");
+    }
+    const needed = pool.qualifiers;
+    const sufficient = eligible.length>=needed;
+    return {entrants,stats,dropped,complete,sufficient,ordered,unresolved,
+      ready:complete&&sufficient&&ordered.slice(0,needed).every(Boolean)&&state.rules.confirmed&&
+        (pool.phase!==1||state.rules.carry==="none")};
+  }
+  function score(kind,values,winner,retirement) {
+    if (!["normal","forfeit","retired"].includes(kind)) throw Error("請選擇結果類型。");
+    if (kind==="normal") {
+      const scores=values.map(v=>String(v).trim()===""?NaN:Number(v));
+      if (scores.length!==2||!scores.every(n=>Number.isInteger(n)&&n>=0&&n<=21)||
+        scores.filter(n=>n===21).length!==1) throw Error("正常完賽須一隊正好 21 分，另一隊 0 至 20 分。");
+      return {kind,scores,winner:scores.indexOf(21)};
+    }
+    if (![0,1].includes(winner)) throw Error("請選擇勝隊。");
+    const info={kind,scores:winner?[0,21]:[21,0],winner};
+    if (kind==="retired"&&retirement.some(v=>String(v).trim()!=="")) {
+      const before=retirement.map(v=>String(v).trim()===""?NaN:Number(v));
+      if (!before.every(v=>Number.isInteger(v)&&v>=0&&v<21)) throw Error("傷退前比分請填兩個 0 至 20 的整數，或都留白。");
+      info.retirement=before;
+    }
+    return info;
+  }
+  const same = (a,b) => JSON.stringify(a)===JSON.stringify(b);
+  function reconcile(previous, proposed) {
+    const changedPools=[];
+    for (const pool of Object.values(pools).sort((a,b)=>a.phase-b.phase)) {
+      if (!previous.locks[pool.id]) continue;
+      const before=standings(pool,previous), after=standings(pool,proposed);
+      if (same(before.ordered,after.ordered)&&before.ready===after.ready) continue;
+      const comparison=after.ready?after.ordered:null;
+      if (same(previous.locks[pool.id],comparison)) continue;
+      changedPools.push(pool.id);
+      delete proposed.locks[pool.id];
+      if (comparison) proposed.locks[pool.id]=comparison;
+    }
+    const affected=matches.filter(m=>!same(pair(m,previous),pair(m,proposed)));
+    const protectedMatches=affected.filter(m=>previous.active[m.id]||previous.results[m.id]);
+    return {proposed,changedPools,affected,protectedMatches};
+  }
+  function awards(division,state) {
+    const {final,bronze,fifth}=medals[division];
+    return [result(final),result(final,true),result(bronze),result(bronze,true),...fifth]
+      .map((s,i)=>({rank:i<4?i+1:5,id:resolve(s,state),from:label(s)}));
+  }
+  return {divisions,teams,slots,pools,matches,lookup,names,capacitiesValid,label,resolve,pair,officialPair,
+    excluded,isExcluded,standings,score,reconcile,awards};
+}
+
+const circularTimeNotice="時間為預估，可能提前或延後，以現場賽程及唱名為準，請提早報到及暖身。";
+const circularClock=n=>String(Math.floor(n/60)).padStart(2,"0")+":"+String(n%60).padStart(2,"0");
+function circularMinute(value) {
+  if (!/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(value)) throw Error("時間請使用 24 小時制 HH:MM。");
+  const [h,m]=value.split(":").map(Number);
+  return h*60+m;
+}
+function circularSettings(raw) {
+  const fields={start:String(raw.start),count:Number(raw.count),duration:Number(raw.duration),
+    change:Number(raw.change),buffer:Number(raw.buffer),
+    policy:["preliminaries","stages"].includes(raw.policy)?raw.policy:"dependencies",windows:raw.windows.map(String)};
+  circularMinute(fields.start);
+  for (const [key,min,max] of [["count",1,3],["duration",1,180],["change",0,120],["buffer",0,180]]) {
+    if (String(raw[key]).trim()===""||!Number.isInteger(fields[key])||fields[key]<min||fields[key]>max) {
+      throw Error("場地數與分鐘欄位須為有效整數。");
+    }
+  }
+  fields.ranges=fields.windows.slice(0,fields.count).map(line=>{
+    const ranges=line.split(/[,，、]/).map(range=>{
+      const [start,end,...extra]=range.trim().split(/\s*[-–～~]\s*/);
+      const a=circularMinute(start),b=circularMinute(end);
+      if (a>=b||extra.length) throw Error("場地可用時段的結束時間須晚於開始。");
+      return [a,b];
+    }).sort((a,b)=>a[0]-b[0]);
+    if (ranges.some((r,i)=>i&&ranges[i-1][1]>r[0])) throw Error("同一場地的可用時段不可重疊。");
+    return ranges;
+  });
+  return fields;
+}
+function circularPlan(engine,state,settings) {
+  const start=circularMinute(settings.start);
+  const matches=engine.matches.filter(m=>!engine.isExcluded(m,state));
+  const fixed=new Set(engine.matches.filter(m=>state.active[m.id]||state.results[m.id]).map(m=>m.id));
+  const candidates=matches.filter(m=>!fixed.has(m.id));
+  const prereqs={};
+  const pre=matches.filter(m=>m.phase===0).map(m=>m.id);
+  for (const m of matches) {
+    const items=new Map();
+    for (const source of m.sides) {
+      if (source.match) items.set(source.match,0);
+      if (source.pool) for (const id of engine.pools[source.pool].matches) {
+        if (!engine.isExcluded(engine.lookup[id],state)) items.set(id,settings.buffer);
+      }
+    }
+    if (settings.policy==="preliminaries"&&m.phase>0) {
+      for (const id of pre) items.set(id,Math.max(items.get(id)||0,settings.buffer));
+    }
+    if (settings.policy==="stages") {
+      for (const before of matches.filter(p=>p.phase<m.phase)) items.set(before.id,Math.max(items.get(before.id)||0,settings.buffer));
+    }
+    prereqs[m.id]=[...items];
+  }
+
+  // Distinct slots, different ranks of the same pool and opposite outcomes
+  // of the same match cannot contain the same team, even before results exist.
+  const disjointCache=new Map();
+  function disjoint(a,b) {
+    const pair=[JSON.stringify(a),JSON.stringify(b)].sort().join("|");
+    if (disjointCache.has(pair)) return disjointCache.get(pair);
+    let answer;
+    const knownA=engine.resolve(a,state),knownB=engine.resolve(b,state);
+    if (knownA&&knownB) answer=knownA!==knownB;
+    else if (a.slot&&b.slot) answer=a.slot!==b.slot;
+    else if (a.pool&&a.pool===b.pool) answer=a.place!==b.place;
+    else if (a.match&&a.match===b.match) answer=Boolean(a.loser)!==Boolean(b.loser);
+    else if (a.pool||a.match) {
+      const parent=a.pool?engine.pools[a.pool]:engine.lookup[a.match];
+      answer=parent.sides.every(side=>disjoint(side,b));
+    } else if (b.pool||b.match) {
+      const parent=b.pool?engine.pools[b.pool]:engine.lookup[b.match];
+      answer=parent.sides.every(side=>disjoint(a,side));
+    } else answer=false;
+    disjointCache.set(pair,answer);
+    return answer;
+  }
+  const overlap=Object.fromEntries(matches.map(a=>[a.id,new Set(matches.filter(b=>
+    a.id!==b.id&&a.division===b.division&&a.sides.some(s=>b.sides.some(t=>!disjoint(s,t)))).map(b=>b.id))]));
+  const downstream=new Map(matches.map(m=>[m.id,[]]));
+  for (const m of matches) for (const [id,delay] of prereqs[m.id]) downstream.get(id)?.push([m.id,delay]);
+  const weight=new Map();
+  function longest(id) {
+    if (!weight.has(id)) weight.set(id,settings.duration+Math.max(0,...(downstream.get(id)||[]).map(([next,gap])=>gap+longest(next))));
+    return weight.get(id);
+  }
+  for (const m of matches) longest(m.id);
+  // A fixed downstream booking is a hard deadline for all of its upstream matches.
+  const deadline=new Map(matches.map(m=>[m.id,1440]));
+  for (const m of matches.slice().reverse()) {
+    const latest=deadline.get(m.id);
+    const booked=state.schedule[m.id];
+    if (!fixed.has(m.id)&&latest===1440) continue;
+    const begins=fixed.has(m.id)&&booked?booked.start:latest-settings.duration;
+    for (const [id,delay] of prereqs[m.id]) deadline.set(id,Math.min(deadline.get(id)??1440,begins-delay));
+  }
+  const unknownCourts=new Set(Object.entries(state.active).filter(([id])=>!state.schedule[id]).map(([,a])=>a.court));
+  const preserved=Object.fromEntries(Object.entries(state.schedule).filter(([id])=>
+    fixed.has(id)||(engine.lookup[id]&&engine.isExcluded(engine.lookup[id],state))));
+  const fixedBookings=Object.entries(preserved).filter(([id])=>fixed.has(id)).map(([id,booking])=>({id,...booking}));
+  const blockedPools=new Set(Object.values(engine.pools).filter(pool=>{
+    if (state.locks[pool.id]) return false;
+    const standings=engine.standings(pool,state);
+    return standings.complete&&!standings.sufficient;
+  }).map(pool=>pool.id));
+  function onePlan(attempt) {
+    const scheduled={...preserved}, unplaced=[];
+    const pending=new Map(candidates.map(m=>[m.id,m]));
+    const reservations=[...fixedBookings];
+    const failed=new Set();
+    const jitter=id=>{
+      if (!attempt) return 0;
+      const number=engine.lookup[id].number;
+      return ((Math.imul(number+attempt*233,2654435761)>>>0)%127)/127;
+    };
+    function earliest(m) {
+      return Math.max(start,...prereqs[m.id].map(([id,gap])=>scheduled[id]?scheduled[id].end+gap:start));
+    }
+    function place(m,release) {
+      let best=null;
+      for (let c=0;c<settings.count;c++) {
+        const court="ABC"[c];
+        if (unknownCourts.has(court)) continue;
+        for (const [open,close] of settings.ranges[c]) {
+          let at=Math.max(open,release);
+          const limit=Math.min(close,deadline.get(m.id));
+          while (at+settings.duration<=limit) {
+            const end=at+settings.duration;
+            let next=at;
+            for (const booked of reservations) {
+              const sameCourt=booked.court===court;
+              if (!sameCourt&&!overlap[m.id].has(booked.id)) continue;
+              const gap=sameCourt?settings.change:0;
+              if (at<booked.end+gap&&end+gap>booked.start) next=Math.max(next,booked.end+gap);
+            }
+            if (at===next) {
+              if (!best||at<best.start) best={court,start:at,end};
+              break;
+            }
+            at=next;
+          }
+        }
+      }
+      return best;
+    }
+    while (pending.size) {
+      const eligible=[...pending.values()].filter(m=>prereqs[m.id].every(([id])=>!pending.has(id)));
+      if (!eligible.length) {
+        for (const m of pending.values()) unplaced.push({id:m.id,reason:"前置依賴無法確認"});
+        break;
+      }
+      const queue=[];
+      for (const m of eligible) {
+        let reason="";
+        if (m.sides.some(s=>blockedPools.has(s.pool))) reason="小組晉級名額不足，待裁判處理";
+        else if (prereqs[m.id].some(([id])=>failed.has(id)||state.active[id]&&!scheduled[id])) reason="上游場次未排入或缺少結束時段";
+        if (reason) {
+          failed.add(m.id);pending.delete(m.id);unplaced.push({id:m.id,reason});
+        } else queue.push([m,place(m,earliest(m))]);
+      }
+      queue.sort(([a,x],[b,y])=>(x?.start??1440)-(y?.start??1440)||
+        (weight.get(b.id)+jitter(b.id)*settings.duration*1.5)-(weight.get(a.id)+jitter(a.id)*settings.duration*1.5)||
+        a.number-b.number);
+      if (!queue.length) continue;
+      const [m,booking]=queue[0];
+      pending.delete(m.id);
+      if (booking) {
+        scheduled[m.id]=booking;
+        reservations.push({id:m.id,...booking});
+      } else {
+        failed.add(m.id);
+        unplaced.push({id:m.id,reason:"可用時段不足，或與場地、可能出賽隊伍或已鎖定時段衝突"});
+      }
+    }
+    for (const [id] of Object.entries(state.active)) if (!scheduled[id]) unplaced.push({id,reason:"已叫場／開打且原先無預估時段，保留現場紀錄"});
+    return {scheduled,unplaced,end:Math.max(0,...Object.values(scheduled).map(b=>b.end))};
+  }
+  let best=onePlan(0);
+  for (let attempt=1;attempt<12;attempt++) {
+    if (!best.unplaced.length&&best.end<=760) break;
+    const trial=onePlan(attempt);
+    if (trial.unplaced.length<best.unplaced.length||
+        trial.unplaced.length===best.unplaced.length&&trial.end<best.end) best=trial;
+  }
+  return best;
+}
+
+function createCircularUI() {
+  const key="circular75-v1";
+  const kinds={normal:"正常完賽",forfeit:"棄賽",retired:"傷退"};
+  const stages=["預賽","決賽循環／八強","準決賽","冠亞軍／季殿軍賽"];
+  const defaultSettings={start:"08:10",count:3,duration:10,change:0,buffer:2,policy:"dependencies",
+    windows:["08:10-13:00","08:10-13:00","08:10-13:00"]};
+  const defaultRules={tie:"proposal",confirmed:false,carry:"pending"};
+  const blank=()=>({draws:{},results:{},active:{},locks:{},judgments:{},schedule:{},rules:{...defaultRules},settings:{...defaultSettings}});
+  const copy=value=>JSON.parse(JSON.stringify(value));
+  const safeRead=(part,fallback)=>{
+    try { return JSON.parse(read(key+":"+part))??fallback; }
+    catch { return fallback; }
+  };
+  let practice=safeRead("practiceSelected",false);
+  let selection="0", scheduleFilter="", shownCourt="A";
+  let bracketDetails=false,bracketProjecting=false;
+  let previewDraw=null;
+  let cache, engine, signature, currentKey, cachedRaw;
+  const isCurrent=()=>event.edition===7;
+  const className=division=>engine.divisions[Number(division)];
+  const cacheKey=()=>key+":"+currentKey;
+  function loadCache(raw) {
+    let saved;
+    try { saved=JSON.parse(raw); }
+    catch { saved=null; }
+    cache=saved?.data?{data:saved.data,undo:saved.undo||[],redo:saved.redo||[]}:{data:blank(),undo:[],redo:[]};
+    cachedRaw=raw;
+  }
+  function context() {
+    const nextSignature=JSON.stringify(event.teams);
+    if (signature!==nextSignature) {
+      signature=nextSignature;
+      engine=createCircularCompetition(event.teams);
+      previewDraw=null;
+    }
+    const nextKey="edition:"+event.edition+":"+(practice?"practice":"official");
+    if (nextKey!==currentKey) {
+      currentKey=nextKey;
+      loadCache(read(cacheKey()));
+      previewDraw=null;
+    }
+    return cache.data;
+  }
+  function persistCircular() {
+    write(cacheKey(),JSON.stringify(cache));
+    cachedRaw=read(cacheKey());
+  }
+  function syncSaved() {
+    const raw=read(cacheKey());
+    if (storageError||raw===cachedRaw) return false;
+    loadCache(raw);
+    return true;
+  }
+  function editingCurrentVersion() {
+    if (!syncSaved()) return true;
+    if (dialog.open) dialog.close();
+    previewDraw=null;
+    statusMessage="另一分頁已更新賽況，已載入最新資料。請重新開啟本場確認後操作。";
+    render();
+    return false;
+  }
+  function hasCircularRecords() {
+    const official=safeRead("edition:7:official",null)?.data;
+    const sample=safeRead("edition:7:practice",null)?.data;
+    return [official,sample].some(data=>data&&["draws","results","active","locks","schedule"].some(part=>Object.keys(data[part]).length));
+  }
+  function commit(data,message) {
+    if (!editingCurrentVersion()) return false;
+    cache.undo.push(cache.data);
+    cache.undo=cache.undo.slice(-8);
+    cache.redo=[];
+    cache.data=data;
+    persistCircular();
+    statusMessage=message;
+    render();
+    return true;
+  }
+  function history(direction) {
+    context();
+    if (!editingCurrentVersion()) return;
+    const next=cache[direction].pop();
+    if (!next) return;
+    cache[direction==="undo"?"redo":"undo"].push(cache.data);
+    cache.data=next;
+    previewDraw=null;
+    persistCircular();
+    statusMessage=direction==="undo"?"已復原一個操作。":"已重做一個操作。";
+    render();
+  }
+  const name=id=>engine.names[id]||"";
+  const matchName=m=>"場次 "+m.number+" · "+className(m.division)+" · "+m.code;
+  const scheduleOrderNote="場次用來對照對戰圖。預估時間相同的比賽共用同一時段。";
+  const heading=(parent,t)=>parent.append(make("h3",t));
+  function warning(parent,t) { parent.append(make("p",t,"warn")); }
+  function box(title) {
+    const el=make("section",undefined,"circular-box");
+    if (title) heading(el,title);
+    return el;
+  }
+  function selectField(label,choices,value) {
+    const control=make("select");
+    control.append(...choices.map(([id,text])=>option(id,text)));
+    control.value=String(value);
+    const field=make("label",label);
+    field.append(control);
+    return {field,control};
+  }
+  function inputField(label,type,value) {
+    const control=make("input");
+    control.type=type;
+    control.value=value;
+    if (type==="number") { control.min="0"; control.step="1"; }
+    const field=make("label",label);
+    field.append(control);
+    return {field,control};
+  }
+  function table(headers,rows) {
+    const wrap=make("div",undefined,"circular-table-wrap");
+    const el=make("table");
+    const head=make("thead"), row=make("tr");
+    row.append(...headers.map(t=>make("th",t)));
+    head.append(row);
+    const body=make("tbody");
+    for (const cells of rows) {
+      const tr=make("tr");
+      for (const value of cells) {
+        const td=make("td");
+        td.append(value??"");
+        tr.append(td);
+      }
+      body.append(tr);
+    }
+    el.append(head,body);
+    wrap.append(el);
+    return wrap;
+  }
+  const dialog=make("dialog");
+  dialog.id="circularDialog";
+  document.body.append(dialog);
+  const projecting=()=>focused&&bracketProjecting||tab==="board"&&boardProjection||tab==="awards"&&awardProjection;
+  window.addEventListener("storage",change=>{
+    if (isCurrent()&&currentKey&&change.key===storageRoot+cacheKey()&&projecting()&&!dialog.open&&syncSaved()) render();
+  });
+  dialog.addEventListener("close",()=>{
+    if (isCurrent()&&currentKey&&tab==="board"&&boardProjection&&!dialog.open&&syncSaved()) render();
+  });
+  function show(title) {
+    const top=make("div",undefined,"flex");
+    top.append(make("h2",title),button("關閉",()=>dialog.close()));
+    dialog.replaceChildren(top);
+    if (!dialog.open) dialog.showModal();
+    dialog.scrollTop=0;
+    return dialog;
+  }
+  function action(panel,label,fn,primary=true) {
+    panel.append(button(label,()=>{
+      const prior=panel.querySelector(".circular-error");
+      prior?.remove();
+      try {fn();}
+      catch(error) {
+        const msg=make("p",error.message,"warn circular-error");
+        msg.setAttribute("role","alert");
+        panel.append(msg);
+        msg.scrollIntoView({block:"nearest"});
+      }
+    },primary));
+  }
+  function chooseDivision(parent,onChange=render) {
+    const picker=make("div",undefined,"flex circular-picker");
+    engine.divisions.forEach((label,i)=>{
+      const b=button(label,()=>{selection=String(i);previewDraw=null;onChange();},selection===String(i));
+      b.setAttribute("aria-pressed",String(selection===String(i)));
+      picker.append(b);
+    });
+    parent.append(picker);
+  }
+  const nextUndrawnDivision=data=>Object.keys(engine.slots).find(d=>engine.slots[d].some(slot=>!data.draws[slot]));
+  function openDraw(division) {
+    selection=division;
+    previewDraw=null;
+    goToDraw();
+    render();
+  }
+  function drawUI(data) {
+    const panel=box("分組抽籤");
+    chooseDivision(panel);
+    const division=selection, slots=engine.slots[division], teams=engine.teams[division];
+    if (!engine.capacitiesValid[division]) {
+      warning(panel,"此組名單有 "+teams.length+" 隊，籤位需要 "+slots.length+" 隊。請先核對名單。");
+      return panel;
+    }
+    const locked=engine.matches.some(m=>m.division===division&&(data.active[m.id]||data.results[m.id]));
+    if (locked) panel.append(make("p","此組已有賽事紀錄，正式籤位已鎖定。","meta"));
+    if (!locked) {
+      const controls=make("div",undefined,"flex");
+      function randomDraw() {
+        const values=teams.map(t=>t.id);
+        for (let i=values.length-1;i>0;i--) {
+          const j=drawNumber(i+1);
+          [values[i],values[j]]=[values[j],values[i]];
+        }
+        previewDraw=Object.fromEntries(slots.map((slot,i)=>[slot,values[i]]));
+        render();
+      }
+      controls.append(button("隨機抽籤預覽",randomDraw,true),button("登記紙籤",()=>{
+        previewDraw=Object.fromEntries(slots.map(slot=>[slot,data.draws[slot]||""]));
+        render();
+      }));
+      panel.append(controls);
+    }
+    panel.append(make("p","正式入籤 "+slots.filter(s=>data.draws[s]).length+"／"+slots.length+" 隊。預賽名次由戰績決定。","meta"));
+    if (!previewDraw&&slots.every(slot=>data.draws[slot])) {
+      const missing=nextUndrawnDivision(data);
+      if (missing!==undefined) {
+        panel.append(button("前往"+className(missing)+"抽籤",()=>openDraw(missing),true));
+      } else if (!Object.keys(data.schedule).length&&!Object.keys(data.active).length&&!Object.keys(data.results).length) {
+        panel.append(button("設定球場與預覽排程",()=>settingsUI(),true));
+      } else {
+        panel.append(button("返回球場看板",()=>$('boardTab').click(),true));
+      }
+    }
+    if (previewDraw&&!locked) {
+      const draft=box("籤位預覽");
+      draft.append(table(["籤位","隊伍"],slots.map(slot=>{
+        const pick=selectField(engine.label({slot}),[["","選擇隊伍"],...teams.map(t=>[t.id,t.name])],previewDraw[slot]);
+        pick.control.onchange=()=>{previewDraw[slot]=pick.control.value;};
+        return [engine.label({slot}),pick.field];
+      })));
+      action(draft,"確認正式籤位",()=>{
+        const ids=slots.map(slot=>previewDraw[slot]);
+        if (new Set(ids).size!==slots.length||!ids.every(id=>teams.some(t=>t.id===id))) {
+          throw Error("請為每個籤位選一隊，每隊只能入籤一次。");
+        }
+        if (!confirm("套用"+className(division)+"的正式籤位？")) return;
+        const next=copy(context());
+        Object.assign(next.draws,previewDraw);
+        previewDraw=null;
+        commit(next,"已確認 "+className(division)+"正式籤位。");
+      });
+      draft.append(button("取消預覽",()=>{previewDraw=null;render();}));
+      panel.append(draft);
+    }
+    panel.append(table(["正式籤位","隊伍"],slots.map(s=>[engine.label({slot:s}),name(data.draws[s])||"待抽"])));
+    return panel;
+  }
+  function displaySides(m,data) {
+    return engine.officialPair(m,data).map((id,i)=>name(id)||engine.label(m.sides[i]));
+  }
+  function resultTextFor(m,data) {
+    const r=data.results[m.id];
+    if (!r) return "—";
+    return r.scores.join("：")+" · "+kinds[r.kind]+(r.retirement?"（傷退前 "+r.retirement.join("：")+"）":"");
+  }
+  function matchStatus(m,data) {
+    if (data.results[m.id]) return engine.isExcluded(m,data)?"已完賽 · 不計排名":"已完賽";
+    if (data.active[m.id]) return data.active[m.id].status==="live"?"比賽中":"唱名 "+data.active[m.id].calls+" 次";
+    if (engine.isExcluded(m,data)) return "排除 · 不計排名";
+    return engine.pair(m,data).every(Boolean)?"待開賽":"待抽籤或確認晉級";
+  }
+  const matchTime=(booking)=>booking?booking.court+" 場 "+circularClock(booking.start)+"–"+circularClock(booking.end):"未排入";
+  function fixtureTime(m,data) {
+    const court=data.active[m.id]?.court||data.results[m.id]?.court;
+    return data.schedule[m.id]?matchTime(data.schedule[m.id]):court?court+" 場 · 現場叫場":matchTime(null);
+  }
+  function conflicts(m,data,court) {
+    const ids=engine.pair(m,data);
+    return Object.entries(data.active).some(([id,a])=>id!==m.id&&
+      (a.court===court||a.teams.some(team=>ids.includes(team))));
+  }
+  function announcementPending(m,data) {
+    const policy=data.settings.policy;
+    return m.phase>0&&policy!=="dependencies"&&engine.matches.some(p=>
+      (policy==="preliminaries"&&p.phase===0||policy==="stages"&&p.phase<m.phase)&&
+      !data.results[p.id]&&!engine.isExcluded(p,data));
+  }
+  function readyToStart(m,data,requestedCourt) {
+    if (engine.isExcluded(m,data)) throw Error("此場隊伍已從同一小組排名排除，原賽果仍保留。");
+    const teams=engine.pair(m,data);
+    if (!teams.every(Boolean)||teams[0]===teams[1]) throw Error("請先確認抽籤或上游小組名次。");
+    if (announcementPending(m,data)) throw Error("依正式公告，須等指定的前置階段結算完成。");
+    const court=data.active[m.id]?.court||data.schedule[m.id]?.court||requestedCourt;
+    if (!court||![..."ABC"].slice(0,data.settings.count).includes(court)) throw Error("請選擇一個已啟用的現場球場。");
+    if (conflicts(m,data,court)) throw Error("同一場地或隊伍已有進行中的場次。");
+    return court;
+  }
+  function callMatch(m,live,followDialog=true,requestedCourt) {
+    const data=context(), court=readyToStart(m,data,requestedCourt), next=copy(data);
+    const old=next.active[m.id];
+    if (old?.status==="live") return;
+    next.active[m.id]={teams:engine.pair(m,data),court,calls:Math.min(3,(old?.calls||0)+Number(!live)),
+      status:live?"live":"call"};
+    const saved=commit(next,matchName(m)+(live?" 已開賽":" 已記錄唱名"));
+    if (saved&&followDialog) scoreUI(m);
+  }
+  function recordResult(m,score,forfeitCertified=false,requestedCourt) {
+    const data=context(), old=data.results[m.id], active=data.active[m.id];
+    const court=old?.court||active?.court||(!old?readyToStart(m,data,requestedCourt):data.schedule[m.id]?.court);
+    if (score.kind==="forfeit"&&(active?.calls||0)<3&&!forfeitCertified) throw Error("須由裁判確認唱名三次未到。");
+    const next=copy(data);
+    next.results[m.id]={...score,teams:engine.officialPair(m,data),court,
+      calls:Math.max(active?.calls??old?.calls??0,score.kind==="forfeit"&&forfeitCertified?3:0),at:Date.now()};
+    delete next.active[m.id];
+    const update=engine.reconcile(data,next);
+    if (update.protectedMatches.length) {
+      throw Error("裁判須先處理已開賽或有比分的下游場次："+update.protectedMatches.map(matchName).join("、")+"。原正式賽果及對戰保留。");
+    }
+    const changed=update.changedPools.map(id=>className(engine.pools[id].division)+" "+engine.pools[id].name);
+    if (old||changed.length) {
+      const nextMatches=update.affected.length?"\n下游場次："+update.affected.map(matchName).join("、"):"";
+      const ranks=changed.length?"\n變動排名："+changed.join("、"):"";
+      if (!confirm("由裁判確認更正賽果"+ranks+nextMatches+"？")) return;
+    }
+    if (dialog.open) dialog.close();
+    commit(update.proposed,matchName(m)+" 已記錄 "+resultTextFor(m,next));
+  }
+  function scoreUI(m,exception=false) {
+    const data=context(), old=data.results[m.id], active=data.active[m.id];
+    const panel=show(matchName(m)+"｜登記賽果");
+    panel.append(make("p",displaySides(m,data).join("　對　")),make("p",matchStatus(m,data)+" · "+fixtureTime(m,data),"meta"));
+    if (m.pool) panel.append(make("p",engine.isExcluded(m,data)?"本場不計排名。":"本場賽果依小組排名規則計算。","meta"));
+    let manualCourt;
+    if (!old&&!active&&!data.schedule[m.id]) {
+      manualCourt=selectField("現場場地",[["","請選"],...[..."ABC"].slice(0,data.settings.count).map(c=>[c,c+" 場"])],"");
+      panel.append(manualCourt.field);
+    }
+    if (!old&&!exception&&!engine.isExcluded(m,data)) {
+      const controls=make("div",undefined,"flex");
+      action(controls,"記錄唱名",()=>callMatch(m,false,true,manualCourt?.control.value));
+      action(controls,"開始比賽",()=>callMatch(m,true,true,manualCourt?.control.value));
+      const [call,start]=controls.querySelectorAll("button");
+      call.disabled=active?.status==="live"||active?.calls>=3;
+      start.disabled=active?.status==="live";
+      panel.append(controls);
+    }
+    if (!old&&!engine.pair(m,data).every(Boolean)) return;
+    const kind=selectField("結果類型",Object.entries(kinds),old?.kind||(exception?"forfeit":"normal"));
+    const winner=selectField("裁判判勝隊",[["","請選"],...displaySides(m,data).map((t,i)=>[i,t])],old?.winner??"");
+    const a=inputField("第一隊分數","number",old?.kind==="normal"?old.scores[0]:"");
+    const b=inputField("第二隊分數","number",old?.kind==="normal"?old.scores[1]:"");
+    const ra=inputField("第一隊傷退前分數（可空白）","number",old?.retirement?.[0]??"");
+    const rb=inputField("第二隊傷退前分數（可空白）","number",old?.retirement?.[1]??"");
+    const verified=make("label","裁判已確認三次唱名未到");
+    const check=make("input");
+    check.type="checkbox";verified.prepend(check);
+    check.checked=old?.kind==="forfeit";
+    const fields=make("div",undefined,"fields");
+    fields.append(kind.field,a.field,b.field,winner.field,ra.field,rb.field,verified);
+    panel.append(fields);
+    const refresh=()=>{
+      const k=kind.control.value;
+      a.field.hidden=b.field.hidden=k!=="normal";
+      winner.field.hidden=k==="normal";
+      ra.field.hidden=rb.field.hidden=k!=="retired";
+      verified.hidden=k!=="forfeit"||(active?.calls||0)>=3;
+    };
+    kind.control.onchange=refresh;refresh();
+    action(panel,old?"更正賽果":"確認賽果",()=>{
+      const score=engine.score(kind.control.value,[a.control.value,b.control.value],
+        winner.control.value===""?null:Number(winner.control.value),[ra.control.value,rb.control.value]);
+      recordResult(m,score,check.checked,manualCourt?.control.value);
+    });
+  }
+  function poolCard(pool,data,expanded=false,showAction=true) {
+    const s=engine.standings(pool,data);
+    const panel=box(pool.name+" · "+pool.stage);
+    const locked=data.locks[pool.id];
+    panel.append(make("p",pool.matches.length+" 場 · "+
+      (locked?"正式名次已確認":s.complete?s.sufficient?"待裁判確認":"有效隊伍不足，待裁判處理":"排名預覽 · 尚未結算"),"meta"));
+    if (pool.phase===1&&data.rules.carry==="pending") panel.append(make("p","是否帶入預賽成績待裁判確認。","meta"));
+    panel.append(table(["籤位／來源","隊伍","勝／已賽","得失分","分差","名次"],
+      pool.sides.map((source,i)=>{
+        const id=s.entrants[i], row=s.stats[id];
+        const rank=(locked||s.ordered).indexOf(id)+1;
+        return [engine.label(source),name(id)||"待確認",row?row.wins+"／"+row.played:"—",
+          row?row.points+"／"+row.against:"—",row?String(row.diff):"—",
+          !id?"—":s.dropped.has(id)?"不計排名":rank?String(rank):"待裁判確認"];
+      })));
+    if (expanded) {
+      for (const mid of pool.matches) panel.append(matchRow(engine.lookup[mid],data));
+    }
+    if (s.complete&&!locked) {
+      if (!s.sufficient) warning(panel,"名額無法補足，待裁判處理遞補或退賽。");
+      else if (showAction) panel.append(button("查看與確認小組名次",()=>judgeUI(pool),true));
+    }
+    if (locked) panel.append(make("p",locked.filter(Boolean).map((id,i)=>(i+1)+" "+name(id)).join("　"),"meta"));
+    return panel;
+  }
+  function judgeUI(pool) {
+    const data=context(), summary=engine.standings(pool,data);
+    const panel=show(className(pool.division)+"｜"+pool.name+" 名次");
+    panel.append(poolCard(pool,data,false,false));
+    if (data.locks[pool.id]) return;
+    if (!data.rules.confirmed) warning(panel,"請先在賽程設定確認裁判團採用的同戰績規則。");
+    if (pool.phase===1&&data.rules.carry!=="none") warning(panel,"決賽循環是否帶入預賽成績仍待裁判確認。");
+    if (!data.rules.confirmed||pool.phase===1&&data.rules.carry!=="none") {
+      panel.append(button("前往裁判規則",()=>settingsUI("rules",pool),true));
+    }
+    for (const tie of summary.unresolved) {
+      if (!summary.complete) continue;
+      const block=box("裁判公開抽籤／裁決順序");
+      block.append(make("p","登錄裁判在現場確認的先後名次。","meta"));
+      const controls=tie.ids.map((_,i)=>selectField("同戰績第 "+(i+1)+" 順位",[["","請選"],...tie.ids.map(id=>[id,name(id)])],""));
+      block.append(...controls.map(x=>x.field));
+      action(block,"登錄裁判順序",()=>{
+        const ids=controls.map(x=>x.control.value);
+        if (new Set(ids).size!==tie.ids.length||!ids.every(id=>tie.ids.includes(id))) throw Error("每隊須選一次。");
+        const next=copy(context());
+        next.judgments[pool.id]={...next.judgments[pool.id],[tie.key]:ids};
+        if (commit(next,"裁判順序已登錄，請核對正式名次。")) judgeUI(pool);
+      });
+      panel.append(block);
+    }
+    if (summary.ready) action(panel,"鎖定正式名次與晉級",()=>{
+      if (!confirm("裁判確認此組排名與晉級來源？")) return;
+      const next=copy(context());
+      next.locks[pool.id]=summary.ordered.slice();
+      dialog.close();
+      commit(next,className(pool.division)+" "+pool.name+" 名次已確認。");
+    });
+  }
+  function matchRow(m,data,timeSlots=null) {
+    const el=make("div",undefined,"overview-row circular-match");
+    const first=make("div",undefined,"flex");
+    if (timeSlots) {
+      first.append(make("strong",timeSlotLabel(m,data.schedule,timeSlots)+"｜"+fixtureTime(m,data)));
+      el.append(first,make("p",matchName(m)+" · "+m.stage,"meta circular-fixed-code"));
+    } else {
+      first.append(make("span",matchName(m)+" · "+m.stage,"meta"),make("span",fixtureTime(m,data),"meta"));
+      el.append(first);
+    }
+    const [a,b]=displaySides(m,data);
+    el.append(make("strong",a+"　對　"+b),make("p",matchStatus(m,data)+" · "+resultTextFor(m,data),"meta"));
+    el.append(make("p","來源："+m.sides.map(engine.label).join("　對　"),"meta"));
+    if (m.pool) el.append(make("p",engine.isExcluded(m,data)?"不計排名":data.results[m.id]?"計入排名":"待賽果","meta"));
+    el.append(button(data.results[m.id]?"查看／更正":"唱名／記分",()=>scoreUI(m)));
+    return el;
+  }
+  function summaryUI(data) {
+    const panel=box();
+    const count=Object.values(engine.teams).reduce((sum,list)=>sum+list.length,0);
+    const preliminary=engine.matches.filter(m=>m.phase===0).length;
+    heading(panel,count+" 隊 · "+engine.matches.length+" 場");
+    panel.append(make("p","分組循環預賽 "+preliminary+" 場＋後續賽事 "+(engine.matches.length-preliminary)+" 場。前四名由比賽決定，符合資格的隊伍並列第 5 名。","meta"));
+    const totals=engine.divisions.map((label,i)=>label+" "+engine.matches.filter(m=>m.division===String(i)).length+" 場");
+    panel.append(make("p",totals.join("　"),"meta"));
+    panel.append(make("p","籤位、比分與頒獎姓名儲存在目前瀏覽器。其他裝置開啟公開網址時，看到的是網頁內建名單與賽制來源。","meta"));
+    if (!engine.capacitiesValid.every(Boolean)) warning(panel,"名單與籤位容量不符。請先核對，系統不會自動刪隊或改組。");
+    return panel;
+  }
+  function pendingRankings(data) {
+    return Object.values(engine.pools).flatMap(pool=>{
+      if (data.locks[pool.id]) return [];
+      const standings=engine.standings(pool,data);
+      return standings.complete?[{pool,standings}]:[];
+    });
+  }
+  const pendingRankTitle=pending=>"待確認名次 · "+pending.length+" 組";
+  function appendRankActions(target,pending) {
+    for (const {pool,standings} of pending) {
+      const label=className(pool.division)+" "+pool.name;
+      target.append(button(label+(standings.sufficient?"｜確認名次":"｜待裁判處理"),()=>judgeUI(pool),standings.ready));
+    }
+  }
+  function openProjectedRankings() {
+    const pending=pendingRankings(context());
+    if (pending.length===1) return judgeUI(pending[0].pool);
+    if (!pending.length) return render();
+    const panel=show(pendingRankTitle(pending));
+    const actions=make("div",undefined,"flex");
+    appendRankActions(actions,pending);
+    panel.append(actions);
+  }
+  function nextSteps(data,pendingRanks) {
+    const panel=box();
+    panel.classList.add("circular-next-steps");
+    let title="下一步";
+    let hint="";
+    const actions=make("div",undefined,"flex");
+    const missing=nextUndrawnDivision(data);
+    if (pendingRanks.length) {
+      title=pendingRankTitle(pendingRanks);
+      hint="小組已完成，請核對名次後確認晉級。其他已就緒的比賽可繼續。";
+      appendRankActions(actions,pendingRanks);
+    } else if (missing!==undefined) {
+      hint="先確認各組正式籤位。";
+      actions.append(button("前往"+className(missing)+"抽籤",()=>openDraw(missing),true));
+    } else if (!Object.keys(data.schedule).length&&!Object.keys(data.active).length&&!Object.keys(data.results).length) {
+      hint="三組籤位已確認，預覽球場和預估時段後，再確認套用。";
+      actions.append(button("設定球場與預覽排程",()=>settingsUI(),true));
+    } else if (engine.matches.every(m=>data.results[m.id]||engine.isExcluded(m,data))) {
+      hint="賽果已登記，可核對各組得獎名單。";
+      actions.append(button("前往頒獎",enterAwards,true));
+    } else {
+      const live=Object.values(data.active).filter(a=>a.status==="live").length;
+      const calling=Object.keys(data.active).length-live;
+      hint=live||calling?
+        [live?live+" 場比賽中，完賽後請輸入比分並確認":null,calling?calling+" 場已唱名，選手到齊後即可開始":null].filter(Boolean).join("。")+"。":
+        "請在下方球場卡片找到目前場次，唱名後開始比賽。";
+    }
+    heading(panel,title);
+    panel.append(make("p",hint,"meta"));
+    if (actions.childElementCount) panel.append(actions);
+    return panel;
+  }
+  function courtActions(m,data) {
+    const controls=make("div",undefined,"circular-court-actions");
+    if (!engine.pair(m,data).every(Boolean)) {
+      controls.append(make("p","等待兩隊或晉級來源確認。","meta"));
+      return controls;
+    }
+    if (announcementPending(m,data)) {
+      controls.append(make("p","依正式公告，等待前置階段結算。","meta"));
+      return controls;
+    }
+    const active=data.active[m.id];
+    if (!active&&conflicts(m,data,data.schedule[m.id]?.court)) {
+      controls.append(make("p","隊伍或球場正在出賽，請等該場登記賽果。","meta"));
+      return controls;
+    }
+    if (active?.status==="live") {
+      const a=inputField(displaySides(m,data)[0]+" 分數","number","");
+      const b=inputField(displaySides(m,data)[1]+" 分數","number","");
+      a.control.inputMode=b.control.inputMode="numeric";
+      const fields=make("div",undefined,"circular-inline-score");
+      fields.append(a.field,b.field);
+      controls.append(fields);
+      action(controls,"確認比分",()=>recordResult(m,engine.score("normal",[a.control.value,b.control.value],null,[])));
+    } else {
+      action(controls,active?.calls?"唱名第 "+(active.calls+1)+" 次":"記錄唱名",()=>callMatch(m,false,false),!active);
+      controls.querySelector("button").disabled=(active?.calls||0)>=3;
+      if (active?.calls>=3) controls.querySelector("button").textContent="已唱名三次";
+      action(controls,"開始比賽",()=>callMatch(m,true,false),Boolean(active));
+    }
+    controls.append(button("棄賽／傷退",()=>scoreUI(m,true)));
+    return controls;
+  }
+  function boardUI(data) {
+    const panel=make("div",undefined,"circular-layout");
+    const prepared=[data.schedule,data.active,data.results].some(object=>Object.keys(object).length);
+    const pendingRanks=pendingRankings(data);
+    if (!boardProjection) {
+      panel.append(nextSteps(data,pendingRanks));
+      if (!prepared) panel.append(summaryUI(data));
+    }
+    const board=make("div",undefined,"board");
+    const courts=[..."ABC"].slice(0,data.settings.count);
+    board.style.setProperty("--courts",courts.length);
+    if (!courts.includes(shownCourt)) shownCourt=courts[0];
+    if (mobileViewport.matches&&!boardProjection) {
+      const picker=make("div",undefined,"flex circular-picker");
+      for (const court of courts) picker.append(button(court+" 場",()=>{shownCourt=court;render();},court===shownCourt));
+      panel.append(picker);
+    }
+    const liveCourts=mobileViewport.matches&&!boardProjection?[shownCourt]:courts;
+    const counts=Object.keys(data.results).length;
+    const progress=make("p","已登記 "+counts+"／"+engine.matches.length+" 場賽果","phase-status");
+    if (boardProjection&&pendingRanks.length) {
+      const statusBar=make("div",undefined,"flex circular-projection-status");
+      const rankButton=button(pendingRankTitle(pendingRanks),openProjectedRankings);
+      rankButton.setAttribute("aria-haspopup","dialog");
+      statusBar.append(progress,rankButton);
+      panel.append(statusBar);
+    } else {
+      panel.append(progress);
+    }
+    for (const court of liveCourts) {
+      const fixtures=engine.matches.filter(m=>(data.active[m.id]?.court||data.results[m.id]?.court||data.schedule[m.id]?.court)===court)
+        .sort((a,b)=>(data.schedule[a.id]?.start??1440)-(data.schedule[b.id]?.start??1440)||a.number-b.number);
+      const active=fixtures.find(m=>data.active[m.id]);
+      const pending=fixtures.filter(m=>!data.results[m.id]&&!data.active[m.id]&&!engine.isExcluded(m,data));
+      const callable=pending.find(m=>engine.pair(m,data).every(Boolean)&&!announcementPending(m,data)&&!conflicts(m,data,court));
+      const current=active||callable||pending[0];
+      const next=pending.find(m=>m!==current);
+      const latest=fixtures.filter(m=>data.results[m.id]).sort((a,b)=>
+        (data.results[b.id].at||0)-(data.results[a.id].at||0)||b.number-a.number)[0];
+      const card=make("article",undefined,"card");
+      card.dataset.court=court;
+      const top=make("div",undefined,"court");
+      top.append(make("h2",court+" 場"),make("span",current?matchStatus(current,data):"無待賽場次","badge"));
+      if (boardProjection&&current) top.append(button("操作",()=>scoreUI(current)));
+      const renderSlot=(label,m,type)=>{
+        const block=make("section",undefined,type);
+        heading(block,label);
+        if (!m) {block.append(make("p","尚未安排","meta"));return block;}
+        block.append(make("p",matchName(m)+" · "+fixtureTime(m,data),"meta"));
+        if (type==="last") {
+          const r=data.results[m.id];
+          const win=make("div",name(r.teams[r.winner])+" 勝 · "+resultTextFor(m,data),"win-summary");
+          block.append(win);
+        } else {
+          const [a,b]=displaySides(m,data), sides=make("div",undefined,"teams");
+          sides.append(make("strong",a),make("span","對","versus"),make("strong",b));block.append(sides);
+          if (type==="now"&&!boardProjection) block.append(courtActions(m,data));
+        }
+        return block;
+      };
+      card.append(top,renderSlot("目前場次",current,"now"),renderSlot("下一場",next,"next"),renderSlot("最近賽果",latest,"last"));
+      board.append(card);
+    }
+    panel.append(board,make("p",circularTimeNotice,"meta circular-time-notice"));
+    if (!boardProjection&&prepared) panel.append(summaryUI(data));
+    return panel;
+  }
+  function tournamentUI(data) {
+    const panel=make("div",undefined,"circular-layout circular-bracket");
+    chooseDivision(panel);
+    const selected=engine.matches.filter(m=>m.division===selection);
+    panel.append(make("p",className(selection)+" · "+selected.length+" 場","meta"));
+    for (let phase=0;phase<stages.length;phase++) {
+      const matches=selected.filter(m=>m.phase===phase);
+      if (!matches.length) continue;
+      const block=box(stages[phase]+" · "+matches.length+" 場");
+      const grid=make("div",undefined,"circular-grid");
+      for (const pool of Object.values(engine.pools).filter(p=>p.division===selection&&p.phase===phase)) grid.append(poolCard(pool,data,true));
+      for (const m of matches.filter(m=>!m.pool)) grid.append(matchRow(m,data));
+      block.append(grid);panel.append(block);
+    }
+    const results=box("得獎名次");
+    results.append(table(["名次","隊伍／來源"],awardResultsFor(className(selection)).map(r=>[r.label,r.team||r.from])));
+    panel.append(results,make("p",circularTimeNotice,"meta circular-time-notice"));
+    return panel;
+  }
+  function graphWires(paths) {
+    const ns="http://www.w3.org/2000/svg";
+    const svg=document.createElementNS(ns,"svg");
+    svg.setAttribute("viewBox","0 0 100 100");
+    svg.setAttribute("preserveAspectRatio","none");
+    svg.setAttribute("aria-hidden","true");
+    svg.classList.add("circular-wires");
+    for (const [route,bronze,winning] of paths) {
+      const line=document.createElementNS(ns,"path");
+      line.setAttribute("d",route);
+      line.setAttribute("vector-effect","non-scaling-stroke");
+      if (bronze) line.classList.add("bronze");
+      if (winning) line.classList.add("winning");
+      svg.append(line);
+    }
+    return svg;
+  }
+  function graphMatch(m,data,title=m.stage) {
+    const card=make("article",undefined,"circular-graph-match");
+    card.dataset.match=m.code;
+    const active=data.active[m.id];
+    const outcome=data.results[m.id];
+    const head=make("header",undefined,"circular-graph-heading");
+    head.append(make("h3",title+"｜場次 "+m.number));
+    if (active) {
+      card.dataset.stage=active.status;
+      head.append(make("span",active.court+" 場｜"+(active.status==="live"?"比賽中":"唱名中"),
+        "circular-live-badge "+active.status));
+    }
+    card.append(head);
+    const sides=displaySides(m,data);
+    for (const [index,team] of sides.entries()) {
+      const row=make("p",undefined,"circular-graph-team");
+      row.classList.toggle("winning",Boolean(outcome&&outcome.winner===index));
+      row.append(make("strong",team));
+      if (outcome) row.append(make("span",String(outcome.scores[index]),"circular-graph-score"));
+      card.append(row);
+    }
+    card.append(make("p",m.sides.map(engine.label).join("／")+(outcome&&outcome.kind!=="normal"?" · "+kinds[outcome.kind]:""),"circular-graph-source"));
+    if (!bracketProjecting) {
+      const open=button("",()=>scoreUI(m));
+      open.className="circular-graph-open";
+      open.setAttribute("aria-label","開啟"+matchName(m)+" "+sides.join(" 對 ")+" "+matchStatus(m,data));
+      card.append(open);
+    }
+    return card;
+  }
+  function liveCourtsStrip(data) {
+    const strip=make("div",undefined,"circular-live-strip");
+    strip.setAttribute("role","group");
+    strip.setAttribute("aria-label","全場球場即時狀況");
+    strip.style.setProperty("--court-columns",data.settings.count);
+    const recent=Object.entries(data.results).sort(([a,x],[b,y])=>
+      (y.at||0)-(x.at||0)||engine.lookup[b].number-engine.lookup[a].number);
+    for (const court of [..."ABC"].slice(0,data.settings.count)) {
+      const active=Object.entries(data.active).find(([,a])=>a.court===court);
+      const last=recent.find(([id,result])=>(result.court||data.schedule[id]?.court)===court);
+      const id=(active||last)?.[0];
+      const match=engine.lookup[id];
+      const result=last?.[1];
+      const item=match&&!bracketProjecting?button("",()=>scoreUI(match)):make("div");
+      item.className="circular-live-court";
+      item.dataset.court=court;
+      item.append(make("strong",court+" 場","circular-live-court-name"));
+      if (!match) {
+        item.append(make("span","待叫場","circular-live-description"));
+      } else {
+        const state=active?active[1].status:"done";
+        const badge=active?state==="live"?"比賽中":"唱名 "+active[1].calls+" 次":result.scores.join("：");
+        const description=className(match.division)+"・場次 "+match.number;
+        const detail=active?description:description+"・"+name(result.teams[result.winner])+" 勝";
+        item.dataset.stage=state;
+        item.title=detail+" "+(active?badge:kinds[result.kind]+" "+badge);
+        item.append(make("span",detail,"circular-live-description"),make("span",badge,"circular-live-badge "+state));
+      }
+      strip.append(item);
+    }
+    return strip;
+  }
+  function graphPool(pool,data) {
+    const panel=make("article",undefined,"circular-graph-match circular-graph-pool");
+    panel.dataset.pool=pool.id;
+    panel.append(make("h3",pool.name+"｜"+pool.stage+" "+pool.matches.length+" 場"));
+    const upstream=pool.phase===1?pool.sides.map(s=>engine.label(s)).join("、"):"";
+    if (upstream) panel.append(make("p",upstream,"circular-graph-source"));
+    const locked=data.locks[pool.id];
+    for (let index=0;index<(pool.phase===0?pool.qualifiers:3);index++) {
+      const id=locked?.[index];
+      const row=make("p",undefined,"circular-graph-pool-rank");
+      const rank=index===2&&pool.phase===1?"並列第 5 名":"第 "+(index+1)+" 名";
+      row.append(make("span",rank),make("strong",name(id)||"待確認"));
+      panel.append(row);
+    }
+    return panel;
+  }
+  function projectionTree(label,roundRobin=false) {
+    const viewport=make("div",undefined,"circular-parent-scroll");
+    viewport.tabIndex=0;
+    viewport.setAttribute("role","region");
+    viewport.setAttribute("aria-label",label);
+    const diagram=make("div",undefined,"circular-parent-tree");
+    diagram.classList.toggle("circular-pools-tree",roundRobin);
+    const main=make("div",undefined,"circular-parent-main");
+    diagram.append(main);
+    viewport.append(diagram);
+    return {viewport,diagram,main};
+  }
+  function treeNode(main,card,x,y) {
+    card.classList.add("circular-parent-node");
+    card.style.left=x+"%";
+    card.style.top=y+"%";
+    main.append(card);
+  }
+  function treeChampion(match,data) {
+    const final=data.results[match.id];
+    const champion=make("div",undefined,"circular-parent-champion");
+    champion.append(make("span","冠軍"),make("strong",final?name(final.teams[final.winner]):"待定"));
+    champion.classList.toggle("decided",Boolean(final));
+    return champion;
+  }
+  function parentTree(data) {
+    const {viewport,diagram,main}=projectionTree("親子組八強至冠軍及季殿軍賽");
+    const group=code=>engine.lookup["2-"+code];
+    const routes=[];
+    const branch=(left,right,from,to,parent,match)=>{
+      const mid=(from+to)/2;
+      const result=data.results[match.id];
+      for (const [i,x] of [left,right].entries()) {
+        routes.push(["M"+x+" "+from+"V"+mid+"H"+parent,false,result?.winner===i]);
+      }
+      routes.push(["M"+parent+" "+mid+"V"+to,false,Boolean(result)]);
+    };
+    for (const [i,x] of [12.5,37.5,62.5,87.5].entries()) branch(x-6.25,x+6.25,84,67,x,group("Q"+(i+1)));
+    branch(12.5,37.5,67,46,25,group("S1"));
+    branch(62.5,87.5,67,46,75,group("S2"));
+    branch(25,75,46,25,50,group("F"));
+    routes.push(["M50 25 V8",false,Boolean(data.results[group("F").id])],["M25 46 V55 H100",true],["M75 46 V55",true]);
+    main.append(graphWires(routes));
+    treeNode(main,treeChampion(group("F"),data),50,8);
+    treeNode(main,graphMatch(group("F"),data),50,25);
+    for (const [i,x] of [25,75].entries()) {
+      const code="S"+(i+1);
+      treeNode(main,graphMatch(group(code),data,code+" 準決賽"),x,46);
+    }
+    for (const [i,x] of [12.5,37.5,62.5,87.5].entries()) {
+      const code="Q"+(i+1);
+      treeNode(main,graphMatch(group(code),data,code+" 八強"),x,67);
+    }
+    for (const [i,letter] of [..."ABCDEFGH"].entries()) {
+      const source={pool:"2-P"+letter,place:1};
+      const qualifier=engine.resolve(source,data);
+      const leaf=make("div",undefined,"circular-parent-leaf");
+      leaf.append(make("span",engine.label(source)),make("strong",name(qualifier)||"待確認"));
+      treeNode(main,leaf,6.25+i*12.5,84);
+    }
+    const bronze=make("div",undefined,"circular-parent-bronze");
+    bronze.append(graphMatch(group("B"),data));
+    diagram.append(bronze);
+    return viewport;
+  }
+  function poolTree(data) {
+    const {viewport,main}=projectionTree(className(selection)+"預賽、決賽循環與名次賽",true);
+    const match=code=>engine.lookup[selection+"-"+code];
+    const pool=code=>engine.pools[selection+"-"+code];
+    main.append(graphWires([
+      ["M17 79 V65 H83 V79 M50 79V65 M30 65V50 M70 65V50"],
+      ["M28 50V25 M68 50V37H28"],["M32 50V33H72V25 M72 50V33",true],
+      ["M30 25V8"]
+    ]));
+    treeNode(main,treeChampion(match("F"),data),30,8);
+    treeNode(main,graphMatch(match("F"),data),30,25);
+    const bronze=graphMatch(match("B"),data);
+    bronze.classList.add("circular-pool-bronze");
+    treeNode(main,bronze,70,25);
+    for (const [i,code] of ["FA","FB"].entries()) {
+      treeNode(main,graphPool(pool(code),data),30+i*40,50);
+    }
+    for (const [i,code] of ["PA","PB","PC"].entries()) {
+      treeNode(main,graphPool(pool(code),data),17+i*33,79);
+    }
+    return viewport;
+  }
+  function flowUI(data) {
+    const panel=make("div",undefined,"circular-flow-page");
+    const tools=make("div",undefined,"flex circular-flow-tools");
+    chooseDivision(tools);
+    if (!bracketProjecting) {
+      tools.append(button(bracketDetails?"返回投影總覽":"小組戰績與場次明細",()=>{
+        bracketDetails=!bracketDetails;render();
+      }));
+    }
+    panel.append(tools,liveCourtsStrip(data));
+    if (bracketDetails&&!bracketProjecting) {
+      // The same division selector is already visible in the toolbar.
+      const details=tournamentUI(data);
+      details.querySelector(".circular-picker")?.remove();
+      panel.append(details);return panel;
+    }
+    if (selection==="2") {
+      panel.append(make("p","由下往上看晉級　｜　實線：勝隊　｜　虛線：準決賽敗隊進季殿軍賽　｜　八強敗隊並列第 5 名","circular-flow-note"),
+        parentTree(data));
+      return panel;
+    }
+    panel.append(make("p","由下往上閱讀　｜　A、B、C 各取兩隊進甲、乙組　｜　實線：冠亞軍　｜　虛線：季殿軍","circular-flow-note"),
+      poolTree(data));
+    return panel;
+  }
+  function chronological(matches,schedule) {
+    return matches.slice().sort((a,b)=>{
+      const x=schedule[a.id], y=schedule[b.id];
+      return (x?.start??9999)-(y?.start??9999)||(x?.court||"").localeCompare(y?.court||"")||a.number-b.number;
+    });
+  }
+  function scheduleTimeSlots(schedule) {
+    const starts=[...new Set(Object.values(schedule).map(booking=>booking.start))].sort((a,b)=>a-b);
+    return new Map(starts.map((start,i)=>[start,i+1]));
+  }
+  function timeSlotLabel(match,schedule,timeSlots) {
+    const order=timeSlots.get(schedule[match.id]?.start);
+    return order?"第 "+order+" 時段":"無預估時段";
+  }
+  function scheduleRows(data) {
+    const matches=engine.matches.filter(m=>!scheduleFilter||m.division===scheduleFilter);
+    return chronological(matches,data.schedule);
+  }
+  function download(nameOfFile,content,type) {
+    const url=URL.createObjectURL(new Blob([content],{type}));
+    const link=make("a");link.href=url;link.download=nameOfFile;link.click();
+    setTimeout(()=>URL.revokeObjectURL(url),1000);
+  }
+  function csvExport(data) {
+    const timeSlots=scheduleTimeSlots(data.schedule);
+    const columns=["預估時段順序","預估時間／球場","場次","組別","階段","第一隊","第二隊","比分","狀態"];
+    const rows=scheduleRows(data).map(m=>[timeSlotLabel(m,data.schedule,timeSlots),fixtureTime(m,data),m.number,className(m.division),m.stage,
+      ...displaySides(m,data),resultTextFor(m,data),matchStatus(m,data)]);
+    rows.push([],["獎項","組別","隊伍"]);
+    for (const group of engine.divisions) for (const r of awardResultsFor(group)) rows.push([r.label,group,r.team||r.from]);
+    rows.push([], [scheduleOrderNote], [circularTimeNotice]);
+    const encode=value=>'"'+String(value).replace(/^[=+@\-]/,"'$&").replaceAll('"','""')+'"';
+    download("第七屆羽球賽賽程與成績.csv","\ufeff"+[columns,...rows].map(r=>r.map(encode).join(",")).join("\r\n"),"text/csv;charset=utf-8");
+  }
+  function listUI(data) {
+    const panel=box("比賽時段表");
+    const filter=selectField("組別篩選",[["","全部組別"],...engine.divisions.map((g,i)=>[i,g])],scheduleFilter);
+    filter.control.onchange=()=>{scheduleFilter=filter.control.value;render();};
+    const controls=make("div",undefined,"flex circular-print-hide");
+    controls.append(filter.field,button("匯出 CSV",()=>csvExport(data)),button("列印時段表",()=>window.print()));
+    panel.append(controls,make("p",scheduleOrderNote,"meta"),make("p",circularTimeNotice,"meta circular-time-notice"));
+    const timeSlots=scheduleTimeSlots(data.schedule);
+    for (const m of scheduleRows(data)) panel.append(matchRow(m,data,timeSlots));
+    const awards=box("得獎名次");
+    for (const [i,group] of engine.divisions.entries()) {
+      if (scheduleFilter&&scheduleFilter!==String(i)) continue;
+      heading(awards,group);
+      awards.append(table(["名次","隊伍／來源"],awardResultsFor(group).map(r=>[r.label,r.team||r.from])));
+    }
+    panel.append(awards);
+    return panel;
+  }
+  function settingsUI(section,returnPool) {
+    const data=context(), panel=show("賽程設定");
+    const fields=make("div",undefined,"fields");
+    const specs=[["start","開賽時間","time"],["count","場地數","number"],["duration","預估每場分鐘","number"],
+      ["change","換場分鐘","number"],["buffer","成績結算緩衝分鐘","number"]];
+    const settingsFields=Object.fromEntries(specs.map(([key,label,type])=>[key,inputField(label,type,data.settings[key])]));
+    for (const field of Object.values(settingsFields)) fields.append(field.field);
+    const windows=data.settings.windows.map((line,i)=>inputField("ABC"[i]+" 場可用時段","text",line));
+    const policy=selectField("正式公告順序",[["dependencies","依各場前置條件交錯"],
+      ["preliminaries","預賽全部結算後才開放後續賽事"],["stages","各階段全部結算後才開放下一階段"]],data.settings.policy||"dependencies");
+    fields.append(...windows.map(x=>x.field),policy.field);panel.append(fields);
+    const readSettings=()=>({...Object.fromEntries(Object.entries(settingsFields).map(([key,value])=>[key,value.control.value])),
+      policy:policy.control.value,windows:windows.map(x=>x.control.value)});
+    panel.append(make("p","可用時段可填 08:10-12:00, 12:10-13:00。預估分鐘只用於試排。選手休息由現場裁判判定。","meta"),
+      make("p",circularTimeNotice,"meta circular-time-notice"));
+    const output=box();
+    output.classList.add("circular-setup-anchor");
+    action(panel,"預覽重排",()=>{
+      if (!engine.capacitiesValid.every(Boolean)) throw Error("名單數量與編組不符，請先確認。");
+      const raw=readSettings();
+      const {ranges,...settings}=circularSettings(raw);
+      const snapshot=context();
+      if (Object.values(snapshot.active).some(a=>"ABC".indexOf(a.court)>=settings.count)) {
+        throw Error("仍有活動場次使用即將停用的場地。請保留該場地，直到賽果登記完成。");
+      }
+      const plan=circularPlan(engine,snapshot,{...settings,ranges});
+      const timeSlots=scheduleTimeSlots(plan.scheduled);
+      output.replaceChildren();
+      heading(output,"重排預覽 · "+Object.keys(plan.scheduled).length+" 場已排入");
+      const courtNumbers=[..."ABC"].slice(0,settings.count).map(court=>
+        court+" 場 "+Object.values(plan.scheduled).filter(booking=>booking.court===court).length+" 場");
+      output.append(make("p",courtNumbers.join("　")+"｜預估最後結束 "+(plan.end?circularClock(plan.end):"—")+"｜未排入 "+plan.unplaced.length+" 場","meta"));
+      output.append(make("p",scheduleOrderNote,"meta"),make("p",circularTimeNotice,"meta"));
+      const previewActions=make("div",undefined,"flex");
+      action(previewActions,"確認套用排程",()=>{
+        const latestSettings=readSettings();
+        if (snapshot!==context()||JSON.stringify(latestSettings)!==JSON.stringify(raw)) throw Error("設定或賽況已變動，請重新預覽。");
+        if (!confirm("套用預覽時段？已開打場次與比分維持原紀錄。")) return;
+        const next=copy(snapshot);
+        next.settings=settings;next.schedule=plan.scheduled;
+        dialog.close();commit(next,"排程已套用。"+(plan.unplaced.length?"仍有 "+plan.unplaced.length+" 場需處理。":""));
+      });
+      previewActions.append(button("返回修改設定",()=>settingsFields.start.control.focus()));
+      output.append(previewActions);
+      if (plan.unplaced.length) {
+        heading(output,"未排入／需處理 "+plan.unplaced.length+" 場");
+        output.append(table(["場次","原因"],plan.unplaced.map(row=>[matchName(engine.lookup[row.id]),row.reason])));
+      }
+      const proposed=chronological(engine.matches.filter(m=>plan.scheduled[m.id]),plan.scheduled);
+      output.append(table(["時段順序","預覽時間／球場","場次","對戰","原時段"],proposed.map(m=>
+        [timeSlotLabel(m,plan.scheduled,timeSlots),matchTime(plan.scheduled[m.id]),matchName(m),
+          displaySides(m,snapshot).join(" 對 "),matchTime(snapshot.schedule[m.id])])));
+      output.scrollIntoView({block:"start"});
+    });
+    panel.append(output);
+    const ruleBox=box("裁判排名規則");
+    ruleBox.classList.add("circular-setup-anchor");
+    const tie=selectField("同戰績規則",[["proposal","擬採方案：兩隊直接對戰，三隊以上全組分差"],["judge","同戰績由裁判登錄順序"]],data.rules.tie);
+    const carry=selectField("決賽循環預賽成績",[["pending","待裁判確認"],["none","裁判確認不帶入"]],data.rules.carry);
+    const confirmRule=make("label","裁判團已確認本次同戰績規則");
+    const checkbox=make("input");checkbox.type="checkbox";checkbox.checked=data.rules.confirmed;confirmRule.prepend(checkbox);
+    tie.control.onchange=()=>{checkbox.checked=false;};
+    ruleBox.append(tie.field,carry.field,confirmRule,make("p","帶入方式若另有決議，請先保留待確認。整體退賽與遞補須由裁判處理。","meta"));
+    action(ruleBox,"儲存裁判規則",()=>{
+      const current=context(),next=copy(current);
+      const rules={tie:tie.control.value,carry:carry.control.value,confirmed:checkbox.checked};
+      if (Object.keys(current.locks).length&&JSON.stringify(current.rules)!==JSON.stringify(rules)) {
+        const change=engine.reconcile(current,{...next,rules});
+        if (change.protectedMatches.length) throw Error("規則影響已有紀錄的場次："+change.protectedMatches.map(matchName).join("、")+"。");
+        if (change.changedPools.length&&!confirm("規則變更會影響名次或晉級，請裁判確認後套用。")) return;
+      }
+      next.rules=rules;
+      dialog.close();
+      if (commit(next,"裁判規則已儲存。")&&returnPool) judgeUI(returnPool);
+    });
+    panel.append(ruleBox,backupUI(),managementUI(data));
+    if (section==="rules") ruleBox.scrollIntoView({block:"start"});
+  }
+  function managementUI(data) {
+    const panel=box("本屆資料管理");
+    const counts=()=>{const current=context();return "正式籤位 "+Object.keys(current.draws).length+" 筆、已排場次 "+
+      Object.keys(current.schedule).length+" 場、叫場／開賽 "+Object.keys(current.active).length+" 場、比分 "+Object.keys(current.results).length+" 筆";};
+    panel.append(make("p",(practice?"示範資料｜":"正式資料｜")+counts(),"meta"));
+    action(panel,"清除試排，保留籤位",()=>{
+      const next=copy(context());
+      const movable=Object.keys(next.schedule).filter(id=>!next.results[id]&&!next.active[id]);
+      if (!movable.length) throw Error("沒有可清除的試排時段。");
+      if (!confirm("清除 "+movable.length+" 場未開始的試排？保留籤位、叫場／開賽及比分。可用「復原上一步」。")) return;
+      for (const id of movable) delete next.schedule[id];
+      dialog.close();commit(next,"已清除可調整的試排時段，籤位保留。");
+    });
+    const reset=button("重置本屆資料",()=>{
+      if (!confirm("重置第七屆 75 場"+(practice?"示範":"正式")+"資料？\n"+counts()+"。\n可先關閉並匯出備份，或重置後按「復原上一步」。")) return;
+      previewDraw=null;
+      awardReveal=null;
+      dialog.close();commit(blank(),"已重置第七屆目前模式，可按「復原上一步」。");
+    });
+    reset.className="danger";
+    panel.append(reset);
+    return panel;
+  }
+  function backupUI() {
+    const panel=box("賽事備份");
+    panel.append(button("匯出備份",()=>{
+      download("第七屆羽球賽75場備份.json",JSON.stringify({version:1,type:key,signature,practice,data:context()},null,2),"application/json");
+    }));
+    const file=make("input");file.type="file";file.accept=".json,application/json";
+    const field=make("label","匯入同模式備份");field.append(file);panel.append(field);
+    file.onchange=async()=>{
+      try {
+        const input=file.files[0];
+        if (!input) return;
+        if (input.size>512000) throw Error("備份太大。");
+        const imported=JSON.parse(await input.text());
+        if (imported.type!==key||imported.version!==1||imported.signature!==signature||imported.practice!==practice) throw Error("備份的賽制、名單或操作模式不同。");
+        const incoming=validateBackup(imported.data);
+        if (confirm("以備份取代目前 75 場模式的資料？原資料可用復原恢復。")) {
+          dialog.close();commit(incoming,"備份已匯入。");
+        }
+      } catch(error) {warning(panel,"匯入失敗："+error.message);}
+    };
+    return panel;
+  }
+  function validateBackup(value) {
+    if (!value||!["draws","results","active","locks","judgments","schedule","settings","rules"].every(k=>value[k]&&typeof value[k]==="object"&&!Array.isArray(value[k]))) throw Error("備份格式不完整。");
+    circularSettings(value.settings);
+    if (!["proposal","judge"].includes(value.rules.tie)||!["none","pending"].includes(value.rules.carry)||typeof value.rules.confirmed!=="boolean") throw Error("裁判規則格式有誤。");
+    const bound=(id,teams)=>engine.lookup[id]&&Array.isArray(teams)&&teams.length===2&&teams[0]!==teams[1]&&
+      teams.every(t=>engine.teams[engine.lookup[id].division].some(team=>team.id===t));
+    if (new Set(Object.values(value.draws)).size!==Object.keys(value.draws).length||
+      Object.entries(value.draws).some(([slot,team])=>!engine.slots[slot.split("-")[0]]?.includes(slot)||
+        !engine.teams[slot.split("-")[0]].some(t=>t.id===team))) throw Error("正式籤位有誤。");
+    for (const [id,r] of Object.entries(value.results)) {
+      if (!bound(id,r.teams)||![0,1].includes(r.winner)||value.active[id]) throw Error("比分隊伍有誤。");
+      const score=engine.score(r.kind,r.scores,r.winner,r.retirement||["",""]);
+      if (score.winner!==r.winner||score.scores.join()!==r.scores.join()) throw Error("正式比分有誤。");
+    }
+    const activeCourts=new Set(),activeTeams=new Set();
+    for (const [id,a] of Object.entries(value.active)) {
+      if (!bound(id,a.teams)||!["call","live"].includes(a.status)||!["A","B","C"].includes(a.court)||
+        activeCourts.has(a.court)||a.teams.some(t=>activeTeams.has(t))||!Number.isInteger(a.calls)||a.calls<0||a.calls>3) throw Error("進行中場次有誤。");
+      activeCourts.add(a.court);a.teams.forEach(t=>activeTeams.add(t));
+    }
+    for (const [id,b] of Object.entries(value.schedule)) {
+      if (!engine.lookup[id]||!["A","B","C"].includes(b.court)||![b.start,b.end].every(Number.isInteger)||b.start<0||b.end<=b.start||b.end>=1440) throw Error("時段格式有誤。");
+    }
+    for (const [id,teams] of Object.entries(value.locks)) {
+      if (!engine.pools[id]||!Array.isArray(teams)||new Set(teams.filter(Boolean)).size!==teams.filter(Boolean).length||
+        teams.some(t=>t&&!engine.teams[engine.pools[id].division].some(team=>team.id===t))) throw Error("正式名次格式有誤。");
+    }
+    return value;
+  }
+  function awardResultsFor(group) {
+    const data=context(),division=String(engine.divisions.indexOf(group));
+    const labels=["冠軍","亞軍","季軍","殿軍","並列第 5 名"];
+    return engine.awards(division,data).map(r=>({rank:r.rank,label:labels[r.rank-1],team:name(r.id),from:r.from,locked:true}));
+  }
+  function drawPage() {
+    context();
+    if (projecting()&&!dialog.open) syncSaved();
+    const data=cache.data;
+    document.body.classList.toggle("circular-current",true);
+    document.body.classList.toggle("circular-flow",focused);
+    document.body.classList.toggle("circular-bracket-projection",focused&&bracketProjecting);
+    $("demo").hidden=!practice;
+    $("demo").textContent="75 場示範模式 · 獨立練習資料";
+    $("mode").textContent=practice?"切換正式模式":"切換示範模式";
+    $("scheduleTab").textContent="比賽時段表";
+    $("bracketTab").textContent="對戰圖／小組戰績";
+    $("boardTab").textContent="場地記分";
+    if (focused) {
+      $("projectionButton").hidden=false;
+      $("projectionButton").textContent=bracketProjecting?"退出對戰圖投影":"投影對戰圖";
+      $("projectionButton").setAttribute("aria-pressed",String(bracketProjecting));
+    }
+    $("view").replaceChildren(tab==="draw"?drawUI(data):tab==="awards"?awardScreen():
+      focused?flowUI(data):tab==="schedule"?listUI(data):boardUI(data));
+    if (focused) {
+      $("pageTitle").textContent="第七屆羽球賽｜對戰圖與小組戰績";
+      document.title="第七屆羽球賽｜對戰圖與小組戰績";
+    }
+    $("undoLast").disabled=!cache.undo.length;
+    $("redoLast").disabled=!cache.redo.length;
+    showNotice();
+  }
+  return {isCurrent,drawPage,settingsUI,history,awardResultsFor,hasCircularRecords,
+    bracketProjection:force=>{
+      bracketProjecting=typeof force==="boolean"?force:!bracketProjecting;
+      render();
+    },
+    practiceMode:()=>{
+      practice=!practice;
+      write(key+":practiceSelected",JSON.stringify(practice));
+      statusMessage=practice?"已切換獨立示範資料。":"已切換本屆正式資料。";
+      render();
+    }};
+}
+circularUI=createCircularUI();
 render();
 </script>
 </body>

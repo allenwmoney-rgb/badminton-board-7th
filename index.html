@@ -2754,7 +2754,7 @@ function circularSettings(raw) {
   });
   return fields;
 }
-function circularPlan(engine,state,settings) {
+function circularPlan(engine,state,settings,comparePreliminaries=false) {
   const start=circularMinute(settings.start);
   const matches=engine.matches.filter(m=>!engine.isExcluded(m,state));
   const fixed=new Set(engine.matches.filter(m=>state.active[m.id]||state.results[m.id]).map(m=>m.id));
@@ -2828,7 +2828,45 @@ function circularPlan(engine,state,settings) {
     const standings=engine.standings(pool,state);
     return standings.complete&&!standings.sufficient;
   }).map(pool=>pool.id));
-  function onePlan(attempt) {
+  const preliminaryTotals=Object.keys(engine.teams).map(division=>
+    candidates.filter(match=>match.phase===0&&match.division===division).length);
+  const preliminaryTeams=new Map(candidates.filter(match=>match.phase===0).map(match=>
+    [match.id,engine.pair(match,state).map((id,index)=>id||match.sides[index].slot)]));
+  function preliminaryPriority(match,booking,reservations,spread,balanceWait) {
+    let consecutive=0, samePool=0, sameTime=0, served=0;
+    let poolLast=0;
+    const teams=preliminaryTeams.get(match.id);
+    const lastEnd=[0,0];
+    for (const bookingBefore of reservations) {
+      const before=engine.lookup[bookingBefore.id];
+      if (before.phase!==0||before.division!==match.division) continue;
+      served++;
+      const directlyBefore=bookingBefore.end===booking.start;
+      const simultaneous=bookingBefore.start===booking.start;
+      if (directlyBefore&&overlap[match.id].has(before.id)) consecutive++;
+      if (before.pool===match.pool&&(directlyBefore||simultaneous)) samePool++;
+      if (simultaneous) sameTime++;
+      if (balanceWait&&bookingBefore.end<=booking.start) {
+        if (before.pool===match.pool) poolLast=Math.max(poolLast,bookingBefore.end);
+        const previousTeams=preliminaryTeams.get(before.id);
+        if (!previousTeams) continue;
+        teams.forEach((id,index)=>{
+          if (previousTeams.includes(id)) lastEnd[index]=Math.max(lastEnd[index],bookingBefore.end);
+        });
+      }
+    }
+    const rotation=sameTime*spread+served/preliminaryTotals[Number(match.division)];
+    if (!balanceWait) return [consecutive,samePool,rotation];
+    const waits=lastEnd.map(end=>end?(booking.start-end)/settings.duration:0);
+    return [consecutive,samePool+rotation-4*Math.max(...waits)-waits[0]-waits[1]-2*Number(Boolean(poolLast))];
+  }
+  function compareValues(left,right) {
+    for (let i=0;i<left.length;i++) {
+      if (left[i]!==right[i]) return left[i]-right[i];
+    }
+    return 0;
+  }
+  function onePlan(attempt,spread,balanceWait=false) {
     const scheduled={...preserved}, unplaced=[];
     const pending=new Map(candidates.map(m=>[m.id,m]));
     const reservations=[...fixedBookings];
@@ -2881,9 +2919,16 @@ function circularPlan(engine,state,settings) {
         else if (prereqs[m.id].some(([id])=>failed.has(id)||state.active[id]&&!scheduled[id])) reason="上游場次未排入或缺少結束時段";
         if (reason) {
           failed.add(m.id);pending.delete(m.id);unplaced.push({id:m.id,reason});
-        } else queue.push([m,place(m,earliest(m))]);
+        } else {
+          const booking=place(m,earliest(m));
+          const preference=spread!==undefined&&booking&&m.phase===0?
+            preliminaryPriority(m,booking,reservations,spread,balanceWait):null;
+          queue.push([m,booking,preference]);
+        }
       }
-      queue.sort(([a,x],[b,y])=>(x?.start??1440)-(y?.start??1440)||
+      queue.sort(([a,x,left],[b,y,right])=>(x?.start??1440)-(y?.start??1440)||
+        Number(Boolean(left))-Number(Boolean(right))||
+        (left&&right?compareValues(left,right):0)||
         (weight.get(b.id)+jitter(b.id)*settings.duration*1.5)-(weight.get(a.id)+jitter(a.id)*settings.duration*1.5)||
         a.number-b.number);
       if (!queue.length) continue;
@@ -2907,7 +2952,87 @@ function circularPlan(engine,state,settings) {
     if (trial.unplaced.length<best.unplaced.length||
         trial.unplaced.length===best.unplaced.length&&trial.end<best.end) best=trial;
   }
-  return best;
+  if (!comparePreliminaries) return best;
+
+  function inspect(plan) {
+    const bookings=Object.entries(plan.scheduled).map(([id,booking])=>({id,...booking}));
+    const conflicts=[],byTeam=new Map(),groupsByTime=new Map();
+    for (const [i,m] of bookings.entries()) {
+      const ranges=settings.ranges["ABC".indexOf(m.court)]||[];
+      if (!fixed.has(m.id)&&(m.start<start||m.end-m.start!==settings.duration||!ranges.some(([from,to])=>m.start>=from&&m.end<=to))) {
+        conflicts.push({ids:[m.id],reason:"超出球場可用時段或每場預估時間有誤"});
+      }
+      for (const [source,gap] of prereqs[m.id]||[]) {
+        const earlier=plan.scheduled[source];
+        if (earlier?earlier.end+gap>m.start:!state.results[source]) {
+          conflicts.push({ids:[source,m.id],reason:"前置場次或結算緩衝不足"});
+        }
+      }
+      for (let j=0;j<i;j++) {
+        const other=bookings[j],sameCourt=m.court===other.court;
+        if (!sameCourt&&!overlap[m.id]?.has(other.id)) continue;
+        const gap=sameCourt?settings.change:0;
+        if (m.start<other.end+gap&&m.end+gap>other.start) {
+          conflicts.push({ids:[other.id,m.id],reason:sameCourt?"球場或換場時間重疊":"隊伍或可能晉級隊伍的時段重疊"});
+        }
+      }
+      const match=engine.lookup[m.id];
+      if (match.phase!==0) continue;
+      if (!groupsByTime.has(m.start)) groupsByTime.set(m.start,new Set());
+      groupsByTime.get(m.start).add(match.division);
+      const teams=engine.pair(match,state);
+      for (const [index,side] of match.sides.entries()) {
+        const tid=teams[index]||side.slot;
+        if (!byTeam.has(tid)) byTeam.set(tid,[]);
+        byTeam.get(tid).push(m);
+      }
+    }
+    const waits=[];
+    for (const [team,list] of byTeam) {
+      list.sort((a,b)=>a.start-b.start);
+      for (let i=1;i<list.length;i++) {
+        waits.push({team,before:list[i-1].id,after:list[i].id,at:list[i].start,minutes:list[i].start-list[i-1].end});
+      }
+    }
+    waits.sort((a,b)=>b.minutes-a.minutes||a.at-b.at||engine.lookup[a.after].number-engine.lookup[b.after].number);
+    const repeats=waits.filter(wait=>wait.minutes===0);
+    const mixed=[...groupsByTime.values()].filter(groups=>groups.size>1).length;
+    return {...plan,conflicts,repeats,mixed,waits,longestWait:waits[0]?.minutes||0};
+  }
+  function feasibility(plan) {
+    const late=plan.end>780;
+    return [Number(Boolean(plan.conflicts.length)),engine.matches.length-Object.keys(plan.scheduled).length,
+      Number(late),late?plan.end:0];
+  }
+  const baseline=inspect(best);
+  function previousRotation() {
+    const quality=plan=>[...feasibility(plan),plan.repeats.length,plan.end,-plan.mixed];
+    let previous=baseline;
+    for (const spread of [.35,1,2.5]) {
+      for (let attempt=0;attempt<8;attempt++) {
+        const trial=inspect(onePlan(attempt,spread));
+        if (compareValues(quality(trial),quality(previous))<0) previous=trial;
+        if (!previous.unplaced.length&&!previous.conflicts.length&&!previous.repeats.length&&previous.end<=760) {
+          return previous;
+        }
+      }
+    }
+    return previous;
+  }
+  function quality(plan) {
+    // Balance long waits with tight turnarounds and lost buffer after the 12:40 target.
+    const cost=plan.longestWait+plan.repeats.length*settings.duration/2+Math.max(0,plan.end-760);
+    return [...feasibility(plan),cost,plan.longestWait,plan.repeats.length,plan.end,-plan.mixed];
+  }
+  const previous=previousRotation();
+  let proposed=compareValues(quality(previous),quality(baseline))<0?previous:baseline;
+  for (const spread of [.35,1,2.5]) {
+    for (let attempt=0;attempt<16;attempt++) {
+      const trial=inspect(onePlan(attempt,spread,true));
+      if (compareValues(quality(trial),quality(proposed))<0) proposed=trial;
+    }
+  }
+  return {baseline,previous,proposed};
 }
 
 function createCircularUI() {
@@ -4076,6 +4201,8 @@ function createCircularUI() {
       }`;
   }
   const startRecords=data=>data.operations?.starts||{};
+  const hasOnCourtRecords=data=>Object.keys(data.active).length>0||Object.keys(data.results).length>0||
+    Object.keys(startRecords(data)).length>0;
   const courtExceptions=data=>data.operations?.exceptions||{};
   const operationsFor=data=>data.operations??={starts:{},exceptions:{}};
   function courtPending(court,data) {
@@ -4286,6 +4413,41 @@ function createCircularUI() {
     panel.append(awards);
     return panel;
   }
+  function previewSummary(panel,plan) {
+    const total=engine.matches.length,booked=Object.keys(plan.scheduled).length;
+    const finish=plan.end?circularClock(plan.end):"—";
+    const wait=plan.waits.length?plan.longestWait+" 分鐘":"—";
+    heading(panel,"重排預覽 · "+booked+"／"+total+" 場");
+    panel.append(make("p","預估最後結束 "+finish+" ｜ 預賽最長等待 "+wait+
+      " ｜ 預賽緊接連打 "+plan.repeats.length+" 次","meta"));
+    panel.append(make("p","等待與連打以同一隊前場預估結束到下一場預估開賽計算，三面球場一起核對。跨組選手請由裁判人工核對。","meta"));
+    if (plan.end>780) warning(panel,"這份預覽晚於 13:00。請核對可用時段與實際取捨。");
+  }
+  function previewDetails(plan,data,settings) {
+    const detail=make("details");
+    detail.append(make("summary","查看 A／B／C 場完整順序與等待明細"));
+    const timeSlots=scheduleTimeSlots(plan.scheduled);
+    const proposed=chronological(engine.matches.filter(m=>plan.scheduled[m.id]),plan.scheduled);
+    for (const court of [..."ABC"].slice(0,settings.count)) {
+      const matches=proposed.filter(m=>plan.scheduled[m.id].court===court);
+      heading(detail,court+" 場 · "+matches.length+" 場");
+      detail.append(table(["時段順序","預覽時間／球場","場次","對戰","原時段"],matches.map(m=>
+        [timeSlotLabel(m,plan.scheduled,timeSlots),matchTime(plan.scheduled[m.id]),matchName(m),
+          displaySides(m,data).join(" 對 "),matchTime(data.schedule[m.id])])));
+    }
+    const intervalRows=rows=>rows.map(({team,before,after,at,minutes})=>
+      [name(team)||team,matchName(engine.lookup[before])+" · "+matchTime(plan.scheduled[before]),
+        matchName(engine.lookup[after])+" · "+matchTime(plan.scheduled[after]),minutes?minutes+" 分鐘":circularClock(at)]);
+    const waits=plan.waits.filter(entry=>entry.minutes>0).slice(0,5);
+    if (waits.length) {
+      heading(detail,"預賽等待較長的場次");
+      detail.append(table(["隊伍","上一場","下一場","預估等待"],intervalRows(waits)));
+    }
+    heading(detail,"預賽緊接連打明細");
+    if (plan.repeats.length) detail.append(table(["隊伍","上一場","下一場","相接時間"],intervalRows(plan.repeats)));
+    else detail.append(make("p","本次試排沒有同隊緊接連打。","meta"));
+    return detail;
+  }
   function settingsUI(section,returnPool) {
     const data=context(), panel=show("賽程設定");
     const fields=make("div",undefined,"fields");
@@ -4301,50 +4463,56 @@ function createCircularUI() {
       policy:policy.control.value,windows:windows.map(x=>x.control.value)});
     panel.append(make("p","可用時段可填 08:10-12:00, 12:10-13:00。預估分鐘只用於試排。選手休息由現場裁判判定。","meta"),
       make("p",circularTimeNotice,"meta circular-time-notice"));
+    panel.append(make("p","試排會優先縮短預賽最長等待，兼顧連打、組別穿插和預估完賽時間。正式公告順序照所選規則執行。","meta"));
     const output=box();
     output.classList.add("circular-setup-anchor");
     action(panel,"預覽重排",()=>{
+      output.replaceChildren();
       if (!engine.capacitiesValid.every(Boolean)) throw Error("名單數量與編組不符，請先確認。");
+      const snapshot=context();
+      if (hasOnCourtRecords(snapshot)) throw Error("已有唱名、開賽或比分，請沿用目前正式賽程。");
       const raw=readSettings();
       const {ranges,...settings}=circularSettings(raw);
-      const snapshot=context();
       if (Object.keys(courtExceptions(snapshot)).length) throw Error("有待進行的先打指定。請先完成該場或撤回尚未唱名的指定，再預覽重排。");
-      if (Object.values(snapshot.active).some(a=>"ABC".indexOf(a.court)>=settings.count)) {
-        throw Error("仍有活動場次使用即將停用的場地。請保留該場地，直到賽果登記完成。");
-      }
-      const plan=circularPlan(engine,snapshot,{...settings,ranges});
+      const {proposed:plan}=circularPlan(engine,snapshot,{...settings,ranges},true);
       const orderProblems=scheduleOrderProblems(snapshot,plan.scheduled,settings);
       schedulePreviewKey=currentKey;
-      const timeSlots=scheduleTimeSlots(plan.scheduled);
-      output.replaceChildren();
-      heading(output,"重排預覽 · "+Object.keys(plan.scheduled).length+" 場已排入");
-      const courtNumbers=[..."ABC"].slice(0,settings.count).map(court=>
-        court+" 場 "+Object.values(plan.scheduled).filter(booking=>booking.court===court).length+" 場");
-      output.append(make("p",courtNumbers.join("　")+"｜預估最後結束 "+(plan.end?circularClock(plan.end):"—")+"｜未排入 "+plan.unplaced.length+" 場","meta"));
-      output.append(make("p",scheduleOrderNote,"meta"),make("p",circularTimeNotice,"meta"));
+      previewSummary(output,plan);
       const previewActions=make("div",undefined,"flex");
-      if (orderProblems.length) output.append(make("p","場地原順序與晉級依賴無法執行，請調整試排設定。"+orderProblems.join("。"),"warn"));
-      else action(previewActions,"確認套用排程",()=>{
+      const complete=Object.keys(plan.scheduled).length===engine.matches.length&&!plan.unplaced.length;
+      const faults=[...plan.conflicts.map(problem=>problem.ids.map(id=>matchName(engine.lookup[id])).join("／")+"｜"+problem.reason),...orderProblems];
+      if (!complete) warning(output,"此預覽有未排入場次，請調整設定後重試。");
+      if (faults.length) {
+        warning(output,"場地順序、時段或晉級依賴無法執行。");
+        const list=make("ul");
+        list.append(...faults.map(problem=>make("li",problem)));
+        output.append(list);
+      }
+      if (complete&&!faults.length) action(previewActions,"確認套用排程",()=>{
         const latestSettings=readSettings();
-        if (snapshot!==context()||JSON.stringify(latestSettings)!==JSON.stringify(raw)) throw Error("設定或賽況已變動，請重新預覽。");
-        if (!confirm("套用預覽時段？已開打場次與比分維持原紀錄。")) return;
+        const latest=context();
+        if (hasOnCourtRecords(latest)) throw Error("已有唱名、開賽或比分，請沿用目前正式賽程。");
+        if (snapshot!==latest||JSON.stringify(latestSettings)!==JSON.stringify(raw)) throw Error("設定或賽況已變動，請重新預覽。");
+        if (!confirm("套用這份預覽為正式賽程？若舊版已公告，請另行公告新版。")) return;
         const next=copy(snapshot);
         next.settings=settings;next.schedule=plan.scheduled;
-        if (commit(next,"排程已套用。"+(plan.unplaced.length?"仍有 "+plan.unplaced.length+" 場需處理。":""))) {
+        if (commit(next,"排程已套用。若舊版已公告，請重新匯出並公告新版。")) {
           schedulePreviewKey=null;
           dialog.close();
         }
       });
       previewActions.append(button("返回修改設定",()=>settingsFields.start.control.focus()));
+      previewActions.append(button("取消預覽",()=>{
+        schedulePreviewKey=null;
+        output.replaceChildren();
+        settingsFields.start.control.focus();
+      }));
       output.append(previewActions);
       if (plan.unplaced.length) {
         heading(output,"未排入／需處理 "+plan.unplaced.length+" 場");
         output.append(table(["場次","原因"],plan.unplaced.map(row=>[matchName(engine.lookup[row.id]),row.reason])));
       }
-      const proposed=chronological(engine.matches.filter(m=>plan.scheduled[m.id]),plan.scheduled);
-      output.append(table(["時段順序","預覽時間／球場","場次","對戰","原時段"],proposed.map(m=>
-        [timeSlotLabel(m,plan.scheduled,timeSlots),matchTime(plan.scheduled[m.id]),matchName(m),
-          displaySides(m,snapshot).join(" 對 "),matchTime(snapshot.schedule[m.id])])));
+      output.append(previewDetails(plan,snapshot,settings));
       output.scrollIntoView({block:"start"});
     });
     panel.append(output);
@@ -4378,6 +4546,7 @@ function createCircularUI() {
     panel.append(make("p",(practice?"示範資料｜":"正式資料｜")+counts(),"meta"));
     action(panel,"清除試排，保留籤位",()=>{
       const next=copy(context());
+      if (hasOnCourtRecords(next)) throw Error("已有唱名、開賽或比分，請沿用目前正式賽程。");
       if (Object.keys(courtExceptions(next)).length) throw Error("請先處理球場的先打指定。");
       const movable=Object.keys(next.schedule).filter(id=>!next.results[id]&&!next.active[id]);
       if (!movable.length) throw Error("沒有可清除的試排時段。");

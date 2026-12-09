@@ -2732,10 +2732,17 @@ function circularMinute(value) {
   const [h,m]=value.split(":").map(Number);
   return h*60+m;
 }
+function circularStageRequires(match,before,policy) {
+  if (match.phase===0) return false;
+  if (policy==="division-preliminaries") return match.division===before.division&&before.phase===0;
+  if (policy==="preliminaries") return before.phase===0;
+  return policy==="stages"&&before.phase<match.phase;
+}
 function circularSettings(raw) {
   const fields={start:String(raw.start),count:Number(raw.count),duration:Number(raw.duration),
     change:Number(raw.change),buffer:Number(raw.buffer),
-    policy:["preliminaries","stages"].includes(raw.policy)?raw.policy:"dependencies",windows:raw.windows.map(String)};
+    policy:["division-preliminaries","preliminaries","stages"].includes(raw.policy)?raw.policy:"dependencies",
+    source:["csv","excel"].includes(raw.source)?raw.source:"auto",windows:raw.windows.map(String)};
   circularMinute(fields.start);
   for (const [key,min,max] of [["count",1,3],["duration",1,180],["change",0,120],["buffer",0,180]]) {
     if (String(raw[key]).trim()===""||!Number.isInteger(fields[key])||fields[key]<min||fields[key]>max) {
@@ -2754,13 +2761,12 @@ function circularSettings(raw) {
   });
   return fields;
 }
-function circularPlan(engine,state,settings,comparePreliminaries=false) {
+function circularPlan(engine,state,settings,comparePreliminaries=false,importedSchedule) {
   const start=circularMinute(settings.start);
   const matches=engine.matches.filter(m=>!engine.isExcluded(m,state));
   const fixed=new Set(engine.matches.filter(m=>state.active[m.id]||state.results[m.id]).map(m=>m.id));
   const candidates=matches.filter(m=>!fixed.has(m.id));
   const prereqs={};
-  const pre=matches.filter(m=>m.phase===0).map(m=>m.id);
   for (const m of matches) {
     const items=new Map();
     for (const source of m.sides) {
@@ -2769,18 +2775,23 @@ function circularPlan(engine,state,settings,comparePreliminaries=false) {
         if (!engine.isExcluded(engine.lookup[id],state)) items.set(id,settings.buffer);
       }
     }
-    if (settings.policy==="preliminaries"&&m.phase>0) {
-      for (const id of pre) items.set(id,Math.max(items.get(id)||0,settings.buffer));
-    }
-    if (settings.policy==="stages") {
-      for (const before of matches.filter(p=>p.phase<m.phase)) items.set(before.id,Math.max(items.get(before.id)||0,settings.buffer));
+    for (const before of matches.filter(p=>circularStageRequires(m,p,settings.policy))) {
+      items.set(before.id,Math.max(items.get(before.id)||0,settings.buffer));
     }
     prereqs[m.id]=[...items];
   }
 
   // Distinct slots, different ranks of the same pool and opposite outcomes
   // of the same match cannot contain the same team, even before results exist.
-  const disjointCache=new Map();
+  const disjointCache=new Map(),depthCache=new Map();
+  const feeders=source=>source.pool?engine.pools[source.pool].sides:source.match?engine.lookup[source.match].sides:null;
+  function sourceDepth(source) {
+    if (!depthCache.has(source)) {
+      const upstream=feeders(source);
+      depthCache.set(source,upstream?1+Math.max(...upstream.map(sourceDepth)):0);
+    }
+    return depthCache.get(source);
+  }
   function disjoint(a,b) {
     const pair=[JSON.stringify(a),JSON.stringify(b)].sort().join("|");
     if (disjointCache.has(pair)) return disjointCache.get(pair);
@@ -2790,13 +2801,10 @@ function circularPlan(engine,state,settings,comparePreliminaries=false) {
     else if (a.slot&&b.slot) answer=a.slot!==b.slot;
     else if (a.pool&&a.pool===b.pool) answer=a.place!==b.place;
     else if (a.match&&a.match===b.match) answer=Boolean(a.loser)!==Boolean(b.loser);
-    else if (a.pool||a.match) {
-      const parent=a.pool?engine.pools[a.pool]:engine.lookup[a.match];
-      answer=parent.sides.every(side=>disjoint(side,b));
-    } else if (b.pool||b.match) {
-      const parent=b.pool?engine.pools[b.pool]:engine.lookup[b.match];
-      answer=parent.sides.every(side=>disjoint(a,side));
-    } else answer=false;
+    // Expand the later source first so distinct ranks of one pool remain distinguishable.
+    else if (sourceDepth(a)>=sourceDepth(b)&&feeders(a)) answer=feeders(a).every(side=>disjoint(side,b));
+    else if (feeders(b)) answer=feeders(b).every(side=>disjoint(a,side));
+    else answer=false;
     disjointCache.set(pair,answer);
     return answer;
   }
@@ -2866,7 +2874,7 @@ function circularPlan(engine,state,settings,comparePreliminaries=false) {
     }
     return 0;
   }
-  function onePlan(attempt,spread,balanceWait=false) {
+  function onePlan(attempt,spread,balanceWait=false,koRest=0) {
     const scheduled={...preserved}, unplaced=[];
     const pending=new Map(candidates.map(m=>[m.id,m]));
     const reservations=[...fixedBookings];
@@ -2892,8 +2900,14 @@ function circularPlan(engine,state,settings,comparePreliminaries=false) {
             let next=at;
             for (const booked of reservations) {
               const sameCourt=booked.court===court;
-              if (!sameCourt&&!overlap[m.id].has(booked.id)) continue;
-              const gap=sameCourt?settings.change:0;
+              const shared=overlap[m.id].has(booked.id);
+              if (!sameCourt&&!shared) continue;
+              const courtGap=sameCourt?settings.change:0;
+              const before=engine.lookup[booked.id];
+              const afterPreliminary= settings.policy==="division-preliminaries"?
+                m.phase>0||before.phase>0 : m.phase>0&&before.phase>0;
+              const teamGap=shared&&afterPreliminary?koRest:0;
+              const gap=Math.max(courtGap,teamGap);
               if (at<booked.end+gap&&end+gap>booked.start) next=Math.max(next,booked.end+gap);
             }
             if (at===next) {
@@ -2945,6 +2959,10 @@ function circularPlan(engine,state,settings,comparePreliminaries=false) {
     for (const [id] of Object.entries(state.active)) if (!scheduled[id]) unplaced.push({id,reason:"已叫場／開打且原先無預估時段，保留現場紀錄"});
     return {scheduled,unplaced,end:Math.max(0,...Object.values(scheduled).map(b=>b.end))};
   }
+  if (importedSchedule) {
+    const unplaced=matches.filter(m=>!importedSchedule[m.id]).map(m=>({id:m.id,reason:"檔案缺少可核對的場次"}));
+    return inspect({scheduled:importedSchedule,unplaced,end:Math.max(0,...Object.values(importedSchedule).map(b=>b.end))});
+  }
   let best=onePlan(0);
   for (let attempt=1;attempt<12;attempt++) {
     if (!best.unplaced.length&&best.end<=760) break;
@@ -2959,7 +2977,8 @@ function circularPlan(engine,state,settings,comparePreliminaries=false) {
     const conflicts=[],byTeam=new Map(),groupsByTime=new Map();
     for (const [i,m] of bookings.entries()) {
       const ranges=settings.ranges["ABC".indexOf(m.court)]||[];
-      if (!fixed.has(m.id)&&(m.start<start||m.end-m.start!==settings.duration||!ranges.some(([from,to])=>m.start>=from&&m.end<=to))) {
+      const validDuration=importedSchedule&&settings.source==="csv"?m.end>m.start:m.end-m.start===settings.duration;
+      if (!fixed.has(m.id)&&(m.start<start||!validDuration||!ranges.some(([from,to])=>m.start>=from&&m.end<=to))) {
         conflicts.push({ids:[m.id],reason:"超出球場可用時段或每場預估時間有誤"});
       }
       for (const [source,gap] of prereqs[m.id]||[]) {
@@ -2996,8 +3015,19 @@ function circularPlan(engine,state,settings,comparePreliminaries=false) {
     }
     waits.sort((a,b)=>b.minutes-a.minutes||a.at-b.at||engine.lookup[a.after].number-engine.lookup[b.after].number);
     const repeats=waits.filter(wait=>wait.minutes===0);
+    let postRepeats=0;
+    for (let i=0;i<bookings.length;i++) {
+      const a=bookings[i];
+      if (engine.lookup[a.id].phase===0) continue;
+      for (let j=i+1;j<bookings.length;j++) {
+        const b=bookings[j];
+        if (engine.lookup[b.id].phase===0||!overlap[a.id]?.has(b.id)) continue;
+        const dist=a.start<=b.start?b.start-a.end:a.start-b.end;
+        if (dist<=settings.buffer) postRepeats++;
+      }
+    }
     const mixed=[...groupsByTime.values()].filter(groups=>groups.size>1).length;
-    return {...plan,conflicts,repeats,mixed,waits,longestWait:waits[0]?.minutes||0};
+    return {...plan,conflicts,repeats,postRepeats,mixed,waits,longestWait:waits[0]?.minutes||0};
   }
   function feasibility(plan) {
     const late=plan.end>780;
@@ -3020,19 +3050,246 @@ function circularPlan(engine,state,settings,comparePreliminaries=false) {
     return previous;
   }
   function quality(plan) {
-    // Balance long waits with tight turnarounds and lost buffer after the 12:40 target.
-    const cost=plan.longestWait+plan.repeats.length*settings.duration/2+Math.max(0,plan.end-760);
-    return [...feasibility(plan),cost,plan.longestWait,plan.repeats.length,plan.end,-plan.mixed];
+    // Balance long waits with tight turnarounds, knockout back-to-back games, and lost buffer after 12:40.
+    const cost=plan.longestWait+plan.repeats.length*settings.duration/2+(plan.postRepeats||0)*settings.duration*.8+Math.max(0,plan.end-760);
+    return [...feasibility(plan),cost,plan.postRepeats||0,plan.longestWait,plan.repeats.length,plan.end,-plan.mixed];
   }
   const previous=previousRotation();
   let proposed=compareValues(quality(previous),quality(baseline))<0?previous:baseline;
-  for (const spread of [.35,1,2.5]) {
-    for (let attempt=0;attempt<16;attempt++) {
-      const trial=inspect(onePlan(attempt,spread,true));
-      if (compareValues(quality(trial),quality(proposed))<0) proposed=trial;
+  const koRests=[0,Math.max(settings.buffer+1,Math.floor(settings.duration/2)),settings.duration];
+  for (const koRest of koRests) {
+    for (const spread of [.35,1,2.5]) {
+      for (let attempt=0;attempt<12;attempt++) {
+        const trial=inspect(onePlan(attempt,spread,true,koRest));
+        if (compareValues(quality(trial),quality(proposed))<0) proposed=trial;
+      }
     }
   }
+  if (settings.policy==="division-preliminaries") {
+    // Keep the preferred interval when this leaves the event on target.
+    const buffered=inspect(onePlan(10,.12,true,Math.max(settings.buffer+1,Math.round(settings.duration*.8))));
+    if (!buffered.unplaced.length&&!buffered.conflicts.length&&buffered.end<=760&&
+      !buffered.repeats.length&&buffered.longestWait<=proposed.longestWait) proposed=buffered;
+  }
   return {baseline,previous,proposed};
+}
+
+
+async function readCircularWorkbook(file) {
+  if (file.size>8*1024*1024) throw Error("請使用不超過 8 MB 的 Excel 賽程檔。");
+  const bytes=new Uint8Array(await file.arrayBuffer());
+  const zip=new DataView(bytes.buffer);
+  const u16=offset=>zip.getUint16(offset,true);
+  const u32=offset=>zip.getUint32(offset,true);
+  let footer=bytes.length-22;
+  while (footer>=Math.max(0,bytes.length-65557)&&
+    (u32(footer)!==0x06054b50||footer+22+u16(footer+20)!==bytes.length)) footer--;
+  if (footer<0||footer<bytes.length-65557||u16(footer+4)||u16(footer+6)||
+    u16(footer+8)!==u16(footer+10)) throw Error("請選擇一般的 .xlsx 檔案。");
+  const entries=new Map(),decoder=new TextDecoder();
+  const directoryEnd=u32(footer+16)+u32(footer+12);
+  if (directoryEnd>footer) throw Error("Excel 壓縮檔索引有誤。");
+  let next=u32(footer+16);
+  for (let i=0;i<u16(footer+10);i++) {
+    if (next+46>directoryEnd||u32(next)!==0x02014b50) throw Error("Excel 壓縮檔索引有誤。");
+    const length=u16(next+28),end=next+46+length;
+    if (end>directoryEnd) throw Error("Excel 壓縮檔索引有誤。");
+    const name=decoder.decode(bytes.subarray(next+46,end));
+    if (entries.has(name)) throw Error("Excel 壓縮檔含重複索引。");
+    entries.set(name,{method:u16(next+10),flags:u16(next+8),length:u32(next+20),size:u32(next+24),at:u32(next+42)});
+    next=end+u16(next+30)+u16(next+32);
+  }
+  const limit=4*1024*1024;
+  async function xml(name) {
+    const item=entries.get(name);
+    if (!item||item.flags&1||item.at+30>directoryEnd||item.size>limit||
+      u32(item.at)!==0x04034b50||![0,8].includes(item.method)) throw Error("Excel 檔案缺少必要工作表，或格式不支援。");
+    const start=item.at+30+u16(item.at+26)+u16(item.at+28);
+    if (start+item.length>u32(footer+16)) throw Error("Excel 檔案內容不完整。");
+    const compressed=bytes.subarray(start,start+item.length);
+    let content=compressed;
+    if (item.method===8) {
+      const stream=new Blob([compressed]).stream().pipeThrough(new DecompressionStream("deflate-raw"));
+      const reader=stream.getReader();
+      content=new Uint8Array(item.size);
+      let used=0;
+      try {
+        for (;;) {
+          const {value,done}=await reader.read();
+          if (done) break;
+          if (value.length>content.length-used) throw Error("Excel 解壓縮大小有誤。");
+          content.set(value,used);
+          used+=value.length;
+        }
+        if (used!==content.length) throw Error("Excel 解壓縮大小有誤。");
+      } finally {await reader.cancel();}
+    }
+    if (content.length!==item.size) throw Error("Excel 檔案內容不完整。");
+    const source=decoder.decode(content);
+    if (/<!DOCTYPE|<!ENTITY/i.test(source)) throw Error("Excel 工作表含不支援的 XML。");
+    const document=new DOMParser().parseFromString(source,"application/xml");
+    if (document.querySelector("parsererror")) throw Error("無法讀取 Excel 工作表。");
+    return document;
+  }
+  const [workbook,relations]=await Promise.all([xml("xl/workbook.xml"),xml("xl/_rels/workbook.xml.rels")]);
+  const sheets=[...workbook.getElementsByTagNameNS("*","sheet")].filter(el=>el.getAttribute("name")?.startsWith("大會賽程總表"));
+  if (sheets.length!==1) throw Error("Excel 須有一張名稱以「大會賽程總表」開頭的工作表。");
+  const sheetId=[...sheets[0].attributes].find(attr=>attr.localName==="id")?.value;
+  const sheetRel=[...relations.getElementsByTagNameNS("*","Relationship")].find(el=>el.getAttribute("Id")===sheetId);
+  const target=sheetRel?.getAttribute("Target");
+  if (!target||sheetRel.getAttribute("TargetMode")==="External") throw Error("Excel 賽程工作表連結有誤。");
+  const sheetPath=target.startsWith("/")?target.slice(1):"xl/"+target;
+  const [sheet,shared]=await Promise.all([xml(sheetPath),entries.has("xl/sharedStrings.xml")?xml("xl/sharedStrings.xml"):null]);
+  const stringValue=node=>[...node.getElementsByTagNameNS("*","t")].map(el=>el.textContent).join("");
+  const strings=shared?[...shared.getElementsByTagNameNS("*","si")].map(stringValue):[];
+  return [...sheet.getElementsByTagNameNS("*","row")].map(row=>{
+    const fields=Array(6).fill("");
+    for (const cell of row.getElementsByTagNameNS("*","c")) {
+      const col=cell.getAttribute("r")?.match(/^([A-F])\d+$/)?.[1];
+      if (!col) continue;
+      const type=cell.getAttribute("t"),value=cell.getElementsByTagNameNS("*","v")[0]?.textContent??"";
+      fields[col.charCodeAt(0)-65]=type==="s"?strings[Number(value)]??"":type==="inlineStr"?stringValue(cell):value;
+    }
+    return {line:row.getAttribute("r"),fields};
+  });
+}
+function circularImportedSchedule(engine,state,settings,rows) {
+  const clean=text=>text.normalize("NFKC").replace(/\s/g,"");
+  const matchKey=(division,stage,sides)=>JSON.stringify([String(division),stage,...sides.sort()]);
+  const definitions=new Map(engine.matches.map(match=>{
+    const sides=match.sides.map(source=>source.slot?clean(engine.names[state.draws[source.slot]]):
+      source.pool?clean(engine.pools[source.pool].name)+"第"+source.place:
+      source.match+(source.loser?"敗":"勝"));
+    return [matchKey(match.division,match.stage,sides),match];
+  }));
+  const header=rows.findIndex(({fields})=>fields.map(clean).join("|")==="場次|預計時間|場地編號|組別|階段/賽別|對戰組合");
+  if (header<0) throw Error("找不到大會賽程總表的六個欄位，請沿用家長版表頭。");
+  const dataRows=rows.slice(header+1).filter(({fields})=>fields.slice(1).some(Boolean));
+  const fixtures=new Map(),matches=new Map(),scheduled={},aliases=[],issues=[];
+  const stageFor=label=>label==="預賽循環"?"預賽":/^六強循環\([甲乙]\)$/.test(label)?"決賽循環":
+    /^八強賽[1-4]$/.test(label)?"八強":/^四強賽[12]$/.test(label)?"準決賽":
+    /^[冠亞季殿]{2}軍決賽$/.test(label)?label.replace("軍決賽","軍賽"):"";
+  for (const row of dataRows) {
+    const [id,time,court,group,label,pair]=row.fields;
+    const no=Number(id),stage=stageFor(clean(label));
+    const division=engine.divisions.indexOf(clean(group)==="教職組"?"教職員志工組":clean(group));
+    const courtIndex=clean(court).match(/^第([1-3])場地$/)?.[1],courtName=courtIndex?"ABC"[Number(courtIndex)-1]:clean(court).replace(/場$/,"");
+    let start;
+    try {
+      const val=time.trim();
+      if (/^\d?\d:\d\d$/.test(val)) start=circularMinute(val.padStart(5,"0"));
+      else if (/^0?\.\d+$/.test(val)||val==="0") {
+        const minutes=Number(val)*1440;
+        if (Math.abs(minutes-Math.round(minutes))<1e-6) start=Math.round(minutes);
+      }
+    } catch {}
+    if (!/^\d+$/.test(id.trim())||!Number.isSafeInteger(no)||no<1||fixtures.has(no)||
+      division<0||!stage||!/^[ABC]$/.test(courtName)||start===undefined||!pair.trim()) {
+      issues.push("Excel 第 "+row.line+" 列的場次（可能重複）、時間、場地、組別或對戰資料有誤。");
+      continue;
+    }
+    fixtures.set(no,{no,line:row.line,division,stage,label:clean(label),court:courtName,start,pair});
+  }
+  for (const row of [...fixtures.values()].sort((a,b)=>a.no-b.no)) {
+    const poolLabel=clean(row.pair.match(/\s+\(([A-H])組\)\s*$/)?.[1]??"");
+    const sides=row.pair.replace(/\s+\([A-H]組\)\s*$/,"").split(/\s+vs\s+/i).map(value=>{
+      const text=clean(value);
+      if (row.stage==="預賽") {
+        if (text!=="ㄨㄟ、不可擋隊"||row.division!==1) return text;
+        aliases.push(row.no);
+        return "ㄖㄨㄟ、不可擋隊";
+      }
+      const reference=text.match(/^第(\d+)場([勝敗])(?:隊)?$/);
+      return reference?(matches.get(Number(reference[1]))?.id||"?")+reference[2]:
+        text.replace(/^親子組/,"").replace(/名$/,"");
+    });
+    const match=definitions.get(matchKey(row.division,row.stage,sides));
+    const expectedGroup=match?.pool?clean(engine.pools[match.pool].name)[0]:"";
+    const stageGroup=row.label.match(/^六強循環\(([甲乙])\)$/)?.[1];
+    if (!match||scheduled[match.id]||(poolLabel&&poolLabel!==expectedGroup)||(stageGroup&&stageGroup!==expectedGroup)) {
+      issues.push("Excel 第 "+row.line+" 列（Excel 場次 "+row.no+"）無法唯一對應到正式對戰或晉級來源。");
+      continue;
+    }
+    matches.set(row.no,match);
+    scheduled[match.id]={court:row.court,start:row.start,end:row.start+settings.duration};
+  }
+  return {scheduled,issues,aliases:[...new Set(aliases)],links:[...matches].map(([from,to])=>[from,to.number])};
+}
+
+
+const circularScheduleCsvHeader=["場次編號","球場","預估開打","預估結束","組別","階段","隊伍或晉級來源1","隊伍或晉級來源2"];
+const circularCsvSafe=value=>/^[\t\r\n]|^\s*[=+@-]/.test(String(value))?"'"+value:String(value);
+function circularScheduleSides(engine,match,state) {
+  return match.sides.map(source=>{
+    if (source.slot) return engine.names[state.draws[source.slot]];
+    if (source.match) return "第 "+engine.lookup[source.match].number+" 場"+(source.loser?"敗隊":"勝隊");
+    return engine.label(source);
+  });
+}
+async function readCircularScheduleCsv(file) {
+  if (file.size>512*1024) throw Error("請使用不超過 512 KB 的賽程 CSV。");
+  let text;
+  try {text=new TextDecoder("utf-8",{fatal:true}).decode(await file.arrayBuffer());}
+  catch {throw Error("無法讀取賽程 CSV，請存成 CSV UTF-8。");}
+  const input=text.replace(/^\uFEFF/,"")+"\n";
+  const field=/(?:"((?:[^"]|"")*)"|([^",\r\n]*))(,|\r\n|\r|\n)/gy;
+  const rows=[];
+  let fields=[],line=1,rowStart=1;
+  while (field.lastIndex<input.length) {
+    const entry=field.exec(input);
+    if (!entry) throw Error("CSV 第 "+line+" 列的引號或分隔符號有誤。");
+    fields.push(entry[1]?.replaceAll('""','"')??entry[2]);
+    line+=(entry[0].match(/\r\n|\r|\n/g)||[]).length;
+    if (entry[3]!==",") {
+      if (fields.some(value=>value.trim())) rows.push({line:rowStart,fields});
+      fields=[];
+      rowStart=line;
+    }
+  }
+  return rows;
+}
+function circularImportedCsvSchedule(engine,state,rows) {
+  const [header,...entries]=rows;
+  if (!header||header.fields.length!==circularScheduleCsvHeader.length||
+    header.fields.some((field,i)=>field.trim()!==circularScheduleCsvHeader[i])) {
+    throw Error("CSV 表頭需使用網頁的八欄格式，請下載 75 場 CSV 範本。");
+  }
+  const byNumber=new Map(engine.matches.map(match=>[match.number,match]));
+  const scheduled={},issues=[],lines=new Map(),seen=new Set();
+  const clean=value=>value.normalize("NFKC").replace(/\s/g,"");
+  const time=value=>/^\d{1,2}:\d{2}$/.test(value)?circularMinute(value.padStart(5,"0")):NaN;
+  for (const {line,fields} of entries) {
+    const [id,court,from,to,group,stage,...sides]=fields.map(value=>value.trim());
+    const number=Number(id),match=byNumber.get(number);
+    const at="CSV 第 "+line+" 列"+(id?"（場次 "+id+"）":"");
+    if (fields.length!==circularScheduleCsvHeader.length||!match||!/^\d+$/.test(id)) {
+      issues.push(at+"的欄數或正式場次編號有誤。");
+      continue;
+    }
+    if (seen.has(number)) {
+      issues.push(at+"的場次編號重複。");
+      continue;
+    }
+    seen.add(number);
+    const expected=circularScheduleSides(engine,match,state);
+    const sideOrder=expected.map(clean);
+    const expectedSide=(value,index)=>clean(value)===sideOrder[index]||clean(value)===clean(circularCsvSafe(expected[index]));
+    const matchesBothSides=expectedSide(sides[0],0)&&expectedSide(sides[1],1)||expectedSide(sides[0],1)&&expectedSide(sides[1],0);
+    if (clean(group)!==clean(engine.divisions[match.division])||clean(stage)!==clean(match.stage)||!matchesBothSides) {
+      issues.push(at+"的組別、階段或隊伍／晉級來源與本屆正式場次不符。");
+      continue;
+    }
+    let start,end;
+    try {start=time(from);end=time(to);}
+    catch {start=end=NaN;}
+    if (!/^[ABC]$/.test(court)||!Number.isInteger(start)||!Number.isInteger(end)||end<=start) {
+      issues.push(at+"需填 A、B 或 C 場及有效時段，結束須晚於開打。");
+      continue;
+    }
+    scheduled[match.id]={court,start,end};
+    lines.set(match.id,line);
+  }
+  return {scheduled,issues,lines};
 }
 
 function createCircularUI() {
@@ -3206,10 +3463,10 @@ function createCircularUI() {
     return dialog;
   }
   function action(panel,label,fn,primary=true) {
-    panel.append(button(label,event=>{
+    panel.append(button(label,async event=>{
       const prior=panel.querySelector(".circular-error");
       prior?.remove();
-      try {fn(event);}
+      try {await fn(event);}
       catch(error) {
         const msg=make("p",error.message,"warn circular-error");
         msg.setAttribute("role","alert");
@@ -3313,8 +3570,10 @@ function createCircularUI() {
   }
   const matchTime=(booking)=>booking?booking.court+" 場 "+circularClock(booking.start)+"–"+circularClock(booking.end):"未排入";
   function fixtureTime(m,data) {
-    const court=data.active[m.id]?.court||data.results[m.id]?.court;
-    return data.schedule[m.id]?matchTime(data.schedule[m.id]):court?court+" 場 · 現場叫場":matchTime(null);
+    const court=data.active[m.id]?.court||data.results[m.id]?.court||exceptionCourtFor(m.id,data);
+    const booked=data.schedule[m.id];
+    if (booked) return matchTime(booked)+(court&&court!==booked.court?"（改於 "+court+" 場）":"");
+    return court?court+" 場 · 現場叫場":matchTime(null);
   }
   function latestCourtResult(court,data) {
     if (!court) return undefined;
@@ -3325,7 +3584,7 @@ function createCircularUI() {
   }
   function restReminder(match,data) {
     const booking=data.schedule[match.id];
-    const court=data.active[match.id]?.court||booking?.court;
+    const court=data.active[match.id]?.court||exceptionCourtFor(match.id,data)||booking?.court;
     const previous=latestCourtResult(court,data);
     const adjacent=booking?engine.matches.filter(candidate=>{
       const prior=data.schedule[candidate.id];
@@ -3347,13 +3606,11 @@ function createCircularUI() {
   }
   function announcementPending(m,data) {
     const policy=data.settings.policy;
-    if (m.phase===0||policy==="dependencies") return false;
-    const required=phase=>policy==="preliminaries"?phase===0:phase<m.phase;
-    return engine.matches.some(p=>required(p.phase)&&!data.results[p.id]&&!engine.isExcluded(p,data))
-      ||Object.values(engine.pools).some(pool=>required(pool.phase)&&!data.locks[pool.id]);
+    return engine.matches.some(p=>circularStageRequires(m,p,policy)&&!data.results[p.id]&&!engine.isExcluded(p,data))
+      ||Object.values(engine.pools).some(pool=>circularStageRequires(m,pool,policy)&&!data.locks[pool.id]);
   }
   function readyToStart(m,data) {
-    const court=data.active[m.id]?.court||data.schedule[m.id]?.court;
+    const court=data.active[m.id]?.court||exceptionCourtFor(m.id,data)||data.schedule[m.id]?.court;
     if (!court||![..."ABC"].slice(0,data.settings.count).includes(court)) throw Error("此場尚無已套用的球場時段。");
     const reason=operationRestriction(m,data,court);
     if (reason) throw Error(reason);
@@ -3384,7 +3641,8 @@ function createCircularUI() {
     next.results[m.id]={...score,teams:engine.officialPair(m,data),court,
       calls:Math.max(active?.calls??old?.calls??0,score.kind==="forfeit"&&forfeitCertified?3:0),at:Date.now()};
     if (old?.exceptionAgainst||choice?.match===m.id) {
-      next.results[m.id].exceptionAgainst=old?.exceptionAgainst||choice.head;
+      const against=old?.exceptionAgainst||(choice?.match===m.id?choice.head:null);
+      if (against) next.results[m.id].exceptionAgainst=against;
       if (choice?.match===m.id) delete operationsFor(next).exceptions[court];
     }
     delete next.active[m.id];
@@ -3409,14 +3667,14 @@ function createCircularUI() {
       const note=restReminder(m,data);
       if (note) panel.append(make("p",note,"circular-rest-note"));
     }
-    if (!old&&!active&&projectedCourt) {
+    if (!active&&projectedCourt) {
       const choice=courtExceptions(data)[projectedCourt];
-      if (choice?.match===m.id) {
+      if (!old&&choice?.match===m.id) {
         panel.append(button("撤回尚未唱名的先打",()=>{
           if (withdrawException(projectedCourt,m)) dialog.close();
         }));
-      } else if (courtPending(projectedCourt,data)[0]===m&&exceptionCandidates(projectedCourt,data).length) {
-        panel.append(button("先打其他場",()=>chooseCourtException(projectedCourt)));
+      } else if (!activeCourtMatch(projectedCourt,data)&&exceptionCandidates(projectedCourt,data).length&&(old||courtPending(projectedCourt,data)[0]===m)) {
+        panel.append(button(old?"跨場支援其他場":"先打其他場",()=>chooseCourtException(projectedCourt)));
       }
     }
     if (!old) {
@@ -3609,8 +3867,14 @@ function createCircularUI() {
         [live?live+" 場比賽中，完賽後請輸入比分並確認":null,calling?calling+" 場已唱名，選手到齊後即可開始":null].filter(Boolean).join("。")+"。":
         "請在下方球場卡片找到目前場次，唱名後開始比賽。";
     }
+    const rankable=pendingRanks.filter(({standings})=>standings.sufficient);
+    const tiePending=rankable.length>0&&!data.rules.confirmed;
+    const carryPending=data.rules.carry!=="none"&&rankable.some(({pool})=>pool.phase===1);
     heading(panel,title);
     panel.append(make("p",hint,"meta"));
+    if (tiePending) warning(panel,"小組名次待鎖定。請先確認同戰績規則。");
+    if (carryPending) warning(panel,"決賽循環名次待鎖定。請先確認是否帶入預賽成績。");
+    if (tiePending||carryPending) actions.append(button("前往確認裁判規則",()=>settingsUI("rules")));
     if (actions.childElementCount) panel.append(actions);
     return panel;
   }
@@ -3702,7 +3966,13 @@ function createCircularUI() {
       const renderSlot=(label,m,type)=>{
         const block=make("section",undefined,type);
         heading(block,label);
-        if (!m) {block.append(make("p","尚未安排","meta"));return block;}
+        if (!m) {
+          block.append(make("p",type==="now"&&Object.keys(data.schedule).length?"本場表定場次已完賽":"尚未安排","meta"));
+          if (type==="now"&&!boardProjection&&!active&&exceptionCandidates(court,data).length) {
+            block.append(button("跨場支援其他場",()=>chooseCourtException(court),true));
+          }
+          return block;
+        }
         block.dataset.matchNumber=m.number;
         block.append(make("p",matchName(m)+" · "+fixtureTime(m,data),"meta"));
         if (type==="last") {
@@ -3713,7 +3983,14 @@ function createCircularUI() {
           const [a,b]=displaySides(m,data), sides=make("div",undefined,"teams");
           sides.append(make("strong",a),make("span","對","versus"),make("strong",b));block.append(sides);
           if (type==="now") {
-            if (choice) block.append(make("p","裁判長指定先打 · 原定場次 "+engine.lookup[choice.head].number,"warn"));
+            if (choice) {
+              const origCourt=data.schedule[m.id]?.court;
+              const moved=origCourt&&origCourt!==court;
+              const desc=moved
+                ?(choice.head?"裁判長指定移場先打（原屬 "+origCourt+" 場）· 本場原定場次 "+engine.lookup[choice.head].number:"裁判長指定跨場支援（原屬 "+origCourt+" 場）")
+                :"裁判長指定先打 · 原定場次 "+engine.lookup[choice.head].number;
+              block.append(make("p",desc,"warn"));
+            }
             if (boardProjection&&wait) block.append(make("p",wait,"meta"));
             if (!boardProjection) {
               block.append(courtActions(m,data));
@@ -4055,7 +4332,10 @@ function createCircularUI() {
   function pdfActualStart(data,match) {
     const started=startRecords(data)[match.id];
     const origin=started?.exceptionAgainst||data.results[match.id]?.exceptionAgainst;
-    const exception=origin?"裁判長指定先打（原場次 "+engine.lookup[origin].number+"）":"";
+    const actualCourt=started?.court||data.results[match.id]?.court;
+    const bookedCourt=data.schedule[match.id]?.court;
+    const moved=actualCourt&&bookedCourt&&actualCourt!==bookedCourt?"移自 "+bookedCourt+" 場":"";
+    const exception=[moved,origin?"裁判長指定先打（原場次 "+engine.lookup[origin].number+"）":""].filter(Boolean).join(" · ");
     if (!started) return ["","",exception];
     const timestamp=new Intl.DateTimeFormat("zh-TW",{timeZone:"Asia/Taipei",dateStyle:"short",timeStyle:"medium",hourCycle:"h23"}).format(started.at);
     return [started.court+" 場",timestamp,["第 "+started.order+" 場",exception].filter(Boolean).join(" · ")];
@@ -4205,9 +4485,21 @@ function createCircularUI() {
     Object.keys(startRecords(data)).length>0;
   const courtExceptions=data=>data.operations?.exceptions||{};
   const operationsFor=data=>data.operations??={starts:{},exceptions:{}};
+  function exceptionCourtFor(matchId,data) {
+    for (const [c,choice] of Object.entries(courtExceptions(data))) {
+      if (choice?.match===matchId) return c;
+    }
+    return null;
+  }
   function courtPending(court,data) {
-    return chronological(engine.matches.filter(match=>
-      data.schedule[match.id]?.court===court&&!data.results[match.id]&&!engine.isExcluded(match,data)),data.schedule);
+    return chronological(engine.matches.filter(match=>{
+      if (data.schedule[match.id]?.court!==court||data.results[match.id]||engine.isExcluded(match,data)) return false;
+      const activeCourt=data.active[match.id]?.court;
+      if (activeCourt&&activeCourt!==court) return false;
+      const movedCourt=exceptionCourtFor(match.id,data);
+      if (movedCourt&&movedCourt!==court) return false;
+      return true;
+    }),data.schedule);
   }
   function blockingReason(match,data,court) {
     if (engine.isExcluded(match,data)) return "此場已依循環賽規則排除。";
@@ -4234,24 +4526,39 @@ function createCircularUI() {
   }
   function exceptionCandidates(court,data) {
     if (courtExceptions(data)[court]||activeCourtMatch(court,data)) return [];
-    return courtPending(court,data).slice(1).filter(match=>!blockingReason(match,data,court));
+    const sameCourt=courtPending(court,data).slice(1).filter(match=>!blockingReason(match,data,court));
+    const otherCourts=[..."ABC"].slice(0,data.settings.count).filter(c=>c!==court);
+    const crossCourt=chronological(otherCourts.flatMap(other=>
+      courtPending(other,data).filter(match=>!data.active[match.id]&&!exceptionCourtFor(match.id,data)&&!blockingReason(match,data,court))
+    ),data.schedule);
+    return [...sameCourt,...crossCourt];
   }
   function chooseCourtException(court) {
     const data=context(), pending=courtPending(court,data), choices=exceptionCandidates(court,data);
-    const panel=show(court+" 場｜先打其他場");
-    if (!pending.length||!choices.length) {warning(panel,"目前沒有符合條件的同場地待賽場次。");return;}
-    panel.append(make("p","原定目前場次 "+matchName(pending[0])+"。完成先打場次後會回到原順序。","meta"),
-      make("p","請裁判長確認兩隊已報到、休息足夠、已通知，並人工核對跨組選手是否撞場。"));
-    const field=selectField("本場地後續場次",[["","請選擇"],...choices.map(match=>[match.id,matchName(match)+"｜"+displaySides(match,data).join(" 對 ")])],"");
+    const panel=show(court+" 場｜先打／跨場支援");
+    if (!choices.length) {warning(panel,"目前沒有符合條件的本場或跨球場待賽場次。");return;}
+    const headIntro=pending.length
+      ?"原定目前場次 "+matchName(pending[0])+"。完成先打場次後會回到原順序。"
+      :"本球場原定場次均已完成，可跨場支援其他球場的待賽場次。";
+    panel.append(make("p",headIntro,"meta"),
+      make("p","可選「本場後續場次」或「移自他場待賽場次」。請裁判長確認兩隊已報到、休息足夠、已通知，並人工核對跨組選手是否撞場。"));
+    const field=selectField("選擇要在此場先打的場次",[["","請選擇"],...choices.map(match=>{
+      const orig=data.schedule[match.id]?.court;
+      const tag=orig&&orig!==court?"[移自 "+orig+" 場] ":"[本場] ";
+      return [match.id,tag+matchName(match)+"｜"+displaySides(match,data).join(" 對 ")];
+    })],"");
     panel.append(field.field);
     action(panel,"裁判長確認先打",()=>{
       const latest=context(),head=courtPending(court,latest)[0];
-      if (head!==pending[0]||!exceptionCandidates(court,latest).some(match=>match.id===field.control.value)) {
+      if ((head?.id||null)!==(pending[0]?.id||null)||!exceptionCandidates(court,latest).some(match=>match.id===field.control.value)) {
         throw Error("現場狀態或選擇已變動，請重新核對此球場。");
       }
+      const picked=engine.lookup[field.control.value];
+      const origCourt=latest.schedule[picked.id]?.court;
       const next=copy(latest);
-      operationsFor(next).exceptions[court]={match:field.control.value,head:head.id};
-      if (commit(next,matchName(engine.lookup[field.control.value])+" 已由裁判長指定先打。請依現場狀況唱名。")) dialog.close();
+      operationsFor(next).exceptions[court]={match:picked.id,head:head?head.id:null};
+      const movedNote=origCourt&&origCourt!==court?"（由 "+origCourt+" 場移至 "+court+" 場）":"";
+      if (commit(next,matchName(picked)+movedNote+" 已由裁判長指定先打。請依現場狀況唱名。")) dialog.close();
     });
   }
   function withdrawException(court,match) {
@@ -4281,9 +4588,7 @@ function createCircularUI() {
       if (!requirements) continue;
       const fromSources=match.sides.flatMap(source=>source.pool?engine.pools[source.pool].matches:
         source.match?[source.match]:[]);
-      const fromPolicy=waiting.filter(before=>
-        (settings.policy==="preliminaries"&&match.phase>0&&before.phase===0)||
-        (settings.policy==="stages"&&before.phase<match.phase)).map(before=>before.id);
+      const fromPolicy=waiting.filter(before=>circularStageRequires(match,before,settings.policy)).map(before=>before.id);
       for (const id of new Set([...fromSources,...fromPolicy])) {
         if (ready(engine.lookup[id])) continue;
         if (!parents.has(id)&&!data.active[id]) {
@@ -4332,11 +4637,17 @@ function createCircularUI() {
       }
       orders.add(record.order);
     }
+    const claimedExceptions=new Set();
     for (const [court,choice] of Object.entries(exceptions)) {
-      const original=choice&&data.schedule[choice.head], later=choice&&data.schedule[choice.match];
-      if (!choice||!["A","B","C"].includes(court)||!engine.lookup[choice.match]||!engine.lookup[choice.head]||
-        original?.court!==court||later?.court!==court||later.start<=original.start||data.results[choice.match]||
+      const hasHead=choice?.head!==null&&choice?.head!==undefined;
+      const original=hasHead?data.schedule[choice.head]:null, later=choice&&data.schedule[choice.match];
+      const sameCourtMove=later?.court===court;
+      if (!choice||!["A","B","C"].includes(court)||!engine.lookup[choice.match]||!later||claimedExceptions.has(choice.match)||
+        (hasHead&&(!engine.lookup[choice.head]||original?.court!==court||choice.head===choice.match))||
+        (sameCourtMove&&(!hasHead||later.start<=original.start))||
+        data.results[choice.match]||
         (data.active[choice.match]&&data.active[choice.match].court!==court)) throw Error("指定先打紀錄有誤。");
+      claimedExceptions.add(choice.match);
     }
     for (const [id,result] of Object.entries(data.results)) {
       if (result.exceptionAgainst!==undefined&&(!engine.lookup[result.exceptionAgainst]||result.exceptionAgainst===id)) throw Error("賽果的先打紀錄有誤。");
@@ -4376,6 +4687,17 @@ function createCircularUI() {
     const url=URL.createObjectURL(new Blob([content],{type}));
     const link=make("a");link.href=url;link.download=nameOfFile;link.click();
     setTimeout(()=>URL.revokeObjectURL(url),1000);
+  }
+  function scheduleCsvDownload(data,schedule,filename) {
+    const incomplete=pdfDrawProblems(data);
+    if (incomplete.length) throw Error("請先確認三組正式籤位。"+incomplete.join("、"));
+    const rows=chronological(engine.matches,schedule).map(match=>{
+      const booking=schedule[match.id];
+      return [match.number,booking?.court||"",booking?circularClock(booking.start):"",booking?circularClock(booking.end):"",
+        className(match.division),match.stage,...circularScheduleSides(engine,match,data)];
+    });
+    const encode=value=>'"'+circularCsvSafe(value).replaceAll('"','""')+'"';
+    download(filename,"\ufeff"+[circularScheduleCsvHeader,...rows].map(row=>row.map(encode).join(",")).join("\r\n"),"text/csv;charset=utf-8");
   }
   function csvExport(data) {
     const timeSlots=scheduleTimeSlots(data.schedule);
@@ -4419,7 +4741,7 @@ function createCircularUI() {
     const wait=plan.waits.length?plan.longestWait+" 分鐘":"—";
     heading(panel,"重排預覽 · "+booked+"／"+total+" 場");
     panel.append(make("p","預估最後結束 "+finish+" ｜ 預賽最長等待 "+wait+
-      " ｜ 預賽緊接連打 "+plan.repeats.length+" 次","meta"));
+      " ｜ 預賽緊接連打 "+plan.repeats.length+" 次 ｜ 複決賽可能連打 "+(plan.postRepeats||0)+" 次","meta"));
     panel.append(make("p","等待與連打以同一隊前場預估結束到下一場預估開賽計算，三面球場一起核對。跨組選手請由裁判人工核對。","meta"));
     if (plan.end>780) warning(panel,"這份預覽晚於 13:00。請核對可用時段與實際取捨。");
   }
@@ -4456,31 +4778,104 @@ function createCircularUI() {
     const settingsFields=Object.fromEntries(specs.map(([key,label,type])=>[key,inputField(label,type,data.settings[key])]));
     for (const field of Object.values(settingsFields)) fields.append(field.field);
     const windows=data.settings.windows.map((line,i)=>inputField("ABC"[i]+" 場可用時段","text",line));
-    const policy=selectField("正式公告順序",[["dependencies","依各場前置條件交錯"],
-      ["preliminaries","預賽全部結算後才開放後續賽事"],["stages","各階段全部結算後才開放下一階段"]],data.settings.policy||"dependencies");
-    fields.append(...windows.map(x=>x.field),policy.field);panel.append(fields);
+    const source=selectField("排程來源",[["auto","網頁自動排程"],["file","匯入自訂賽程"]],["excel","csv"].includes(data.settings.source)?"file":"auto");
+    fields.prepend(source.field);
+    const scheduleFile=make("input");
+    scheduleFile.type="file";
+    scheduleFile.accept=".csv,.xlsx";
+    const uploadField=make("label","選取自訂賽程（CSV 或 Excel）");
+    uploadField.append(scheduleFile);
+    const policy=selectField("正式公告順序",[["division-preliminaries","各組別預賽結算後才開放本組決賽"],
+      ["dependencies","依各場前置條件交錯"],
+      ["preliminaries","預賽全部結算後才開放後續賽事"],["stages","各階段全部結算後才開放下一階段"]],data.settings.source?data.settings.policy:"division-preliminaries");
+    fields.append(...windows.map(x=>x.field),policy.field,uploadField);panel.append(fields);
     const readSettings=()=>({...Object.fromEntries(Object.entries(settingsFields).map(([key,value])=>[key,value.control.value])),
-      policy:policy.control.value,windows:windows.map(x=>x.control.value)});
+      source:source.control.value,policy:policy.control.value,windows:windows.map(x=>x.control.value)});
     panel.append(make("p","可用時段可填 08:10-12:00, 12:10-13:00。預估分鐘只用於試排。選手休息由現場裁判判定。","meta"),
       make("p",circularTimeNotice,"meta circular-time-notice"));
-    panel.append(make("p","試排會優先縮短預賽最長等待，兼顧連打、組別穿插和預估完賽時間。正式公告順序照所選規則執行。","meta"));
+    const sourceHelp=make("p",undefined,"meta");
+    panel.append(sourceHelp);
+    const commands=make("div",undefined,"flex");
+    panel.append(commands);
     const output=box();
     output.classList.add("circular-setup-anchor");
-    action(panel,"預覽重排",()=>{
+    let previewVersion=0;
+    function clearPreview() {
+      previewVersion++;
+      schedulePreviewKey=null;
       output.replaceChildren();
+    }
+    const updateSource=()=>{
+      const importing=source.control.value==="file";
+      uploadField.hidden=!importing;
+      sourceHelp.textContent=importing?
+        "CSV 使用網頁原場次編號，可修改球場、預估開打與預估結束。Excel 請沿用家長版「大會賽程總表」，由每場估時算出結束時間。":
+        "試排會優先縮短預賽最長等待，兼顧連打、組別穿插和預估完賽時間。";
+      clearPreview();
+    };
+    source.control.onchange=updateSource;
+    scheduleFile.onchange=clearPreview;
+    updateSource();
+    action(commands,"下載 75 場 CSV 範本",()=>{
+      const latest=context();
+      scheduleCsvDownload(latest,latest.schedule,"第7屆羽球賽75場賽程範本.csv");
+    },false);
+    action(commands,"預覽重排",async()=>{
+      clearPreview();
+      const version=previewVersion;
       if (!engine.capacitiesValid.every(Boolean)) throw Error("名單數量與編組不符，請先確認。");
       const snapshot=context();
       if (hasOnCourtRecords(snapshot)) throw Error("已有唱名、開賽或比分，請沿用目前正式賽程。");
-      const raw=readSettings();
-      const {ranges,...settings}=circularSettings(raw);
+      const incompleteDraws=pdfDrawProblems(snapshot);
+      if (incompleteDraws.length) throw Error("請先確認三組正式籤位。"+incompleteDraws.join("、"));
+      const raw=readSettings(),file=scheduleFile.files[0];
+      const format=file?.name.match(/\.(csv|xlsx)$/i)?.[1].toLowerCase();
+      if (raw.source==="file"&&!format) throw Error("請先選取 .csv 或 .xlsx 賽程檔。");
+      const {ranges,...settings}=circularSettings({...raw,source:raw.source==="auto"?"auto":format==="csv"?"csv":"excel"});
       if (Object.keys(courtExceptions(snapshot)).length) throw Error("有待進行的先打指定。請先完成該場或撤回尚未唱名的指定，再預覽重排。");
-      const {proposed:plan}=circularPlan(engine,snapshot,{...settings,ranges},true);
+      let imported,plan;
+      if (settings.source!=="auto") {
+        const csv=settings.source==="csv";
+        let rows;
+        try {rows=await (csv?readCircularScheduleCsv(file):readCircularWorkbook(file));}
+        catch(error) {
+          if (version===previewVersion&&output.isConnected&&dialog.open) throw error;
+          return;
+        }
+        if (version!==previewVersion||!output.isConnected||!dialog.open||scheduleFile.files[0]!==file||
+          JSON.stringify(readSettings())!==JSON.stringify(raw)) return;
+        imported=csv?circularImportedCsvSchedule(engine,snapshot,rows):circularImportedSchedule(engine,snapshot,settings,rows);
+        plan=circularPlan(engine,snapshot,{...settings,ranges},true,imported.scheduled);
+      } else {
+        ({proposed:plan}=circularPlan(engine,snapshot,{...settings,ranges},true));
+      }
       const orderProblems=scheduleOrderProblems(snapshot,plan.scheduled,settings);
       schedulePreviewKey=currentKey;
       previewSummary(output,plan);
+      let aliasConfirm;
+      if (imported) {
+        output.append(make("p","來源："+file.name,"meta"));
+        if (imported.aliases?.length) {
+          const label=make("label","確認 Excel 場次 "+imported.aliases.join("、")+" 的「ㄨㄟ、不可擋隊」對應正式隊名「ㄖㄨㄟ、不可擋隊」。");
+          aliasConfirm=make("input");
+          aliasConfirm.type="checkbox";
+          label.prepend(aliasConfirm);
+          output.append(label);
+        }
+        if (imported.links) {
+          const mapping=make("details");
+          mapping.append(make("summary","查看 Excel 與網頁場次編號對照"),
+            table(["Excel 場次","網頁正式場次"],imported.links));
+          output.append(mapping);
+        }
+      }
       const previewActions=make("div",undefined,"flex");
       const complete=Object.keys(plan.scheduled).length===engine.matches.length&&!plan.unplaced.length;
-      const faults=[...plan.conflicts.map(problem=>problem.ids.map(id=>matchName(engine.lookup[id])).join("／")+"｜"+problem.reason),...orderProblems];
+      const previewMatch=id=>{
+        const line=imported?.lines?.get(id);
+        return (line?"CSV 第 "+line+" 列 · ":"")+matchName(engine.lookup[id]);
+      };
+      const faults=[...(imported?.issues||[]),...plan.conflicts.map(problem=>problem.ids.map(previewMatch).join("／")+"｜"+problem.reason),...orderProblems];
       if (!complete) warning(output,"此預覽有未排入場次，請調整設定後重試。");
       if (faults.length) {
         warning(output,"場地順序、時段或晉級依賴無法執行。");
@@ -4492,7 +4887,10 @@ function createCircularUI() {
         const latestSettings=readSettings();
         const latest=context();
         if (hasOnCourtRecords(latest)) throw Error("已有唱名、開賽或比分，請沿用目前正式賽程。");
-        if (snapshot!==latest||JSON.stringify(latestSettings)!==JSON.stringify(raw)) throw Error("設定或賽況已變動，請重新預覽。");
+        if (snapshot!==latest||JSON.stringify(latestSettings)!==JSON.stringify(raw)||scheduleFile.files[0]!==file) {
+          throw Error("設定、檔案或賽況已變動，請重新預覽。");
+        }
+        if (aliasConfirm&&!aliasConfirm.checked) throw Error("請先勾選確認正式隊名的對應。");
         if (!confirm("套用這份預覽為正式賽程？若舊版已公告，請另行公告新版。")) return;
         const next=copy(snapshot);
         next.settings=settings;next.schedule=plan.scheduled;
@@ -4501,10 +4899,12 @@ function createCircularUI() {
           dialog.close();
         }
       });
+      if (complete&&!faults.length) action(previewActions,"下載本次預覽 CSV",()=>{
+        scheduleCsvDownload(snapshot,plan.scheduled,"第7屆羽球賽75場預覽賽程.csv");
+      },false);
       previewActions.append(button("返回修改設定",()=>settingsFields.start.control.focus()));
       previewActions.append(button("取消預覽",()=>{
-        schedulePreviewKey=null;
-        output.replaceChildren();
+        clearPreview();
         settingsFields.start.control.focus();
       }));
       output.append(previewActions);
@@ -4601,7 +5001,7 @@ function createCircularUI() {
       const incomingException=saved?.exceptionAgainst||incoming.operations?.exceptions?.[active.court]?.head;
       return !record||record.court!==active.court||JSON.stringify(record.teams)!==JSON.stringify(active.teams)||
         (record.calls||0)<active.calls||(!saved&&active.status==="live"&&replacement.status!=="live")||
-        (exception?.match===id&&exception.head!==incomingException);
+        (exception?.match===id&&(exception.head||null)!==(incomingException||null));
     });
     if (changed.length) {
       throw Error("這份備份會取代較新的比分、唱名或開打紀錄，原資料已保留。若要查閱舊備份，請在另一個瀏覽器設定檔開啟。受影響："+changed.map(matchName).join("、"));
